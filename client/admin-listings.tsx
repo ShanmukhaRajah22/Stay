@@ -68,6 +68,50 @@ function newRoom(): RoomRow {
   return { key: crypto.randomUUID(), name: "", capacity: "10", maxPartySize: "2", nightlyRate: "", beachView: false };
 }
 
+function PhotoPanel({ photos, disabled, onUpload, onRemove }: {
+  photos: ListingDetail["photos"];
+  disabled: boolean;
+  onUpload: (files: File[]) => void;
+  onRemove: (id: string) => void;
+}) {
+  return <section className={`${panel} mb-5`} aria-labelledby="photos-heading">
+    <h2 id="photos-heading" className="text-xl font-semibold">Photos ({photos.length} of {photosPerListing})</h2>
+    <ul className="mt-3 grid gap-3 sm:grid-cols-3">
+      {photos.map((photo, index) => <li key={photo.id}>
+        <img src={photo.url} alt={`Hotel photo ${index + 1}`} className="aspect-video w-full rounded-lg object-cover" />
+        <button type="button" disabled={disabled} onClick={() => onRemove(photo.id)} className={`${secondaryButton} mt-2`}>Remove photo {index + 1}</button>
+      </li>)}
+    </ul>
+    {photos.length < photosPerListing && <div className="mt-5 grid gap-2">
+      <label className="text-sm font-medium" htmlFor="hotel-photos">Upload photos</label>
+      <input id="hotel-photos" type="file" accept={photoTypes.join(",")} multiple disabled={disabled}
+        onChange={(event) => { const files = Array.from(event.currentTarget.files ?? []); event.currentTarget.value = ""; onUpload(files); }}
+        className="w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-sand file:px-3 file:py-2 file:font-medium" />
+    </div>}
+  </section>;
+}
+
+function RoomTypeEditor({ room, number, onChange, onRemove }: {
+  room: RoomRow;
+  number: number;
+  onChange: (changes: Partial<RoomRow>) => void;
+  onRemove: () => void;
+}) {
+  return <fieldset className="grid min-w-0 gap-3 rounded-xl border border-stone-200 p-4">
+    <legend className="px-1 font-medium">Room Type {number}</legend>
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Input id={`room-name-${room.key}`} label="Room Type name" value={room.name} onChange={(event) => onChange({ name: event.target.value })} maxLength={80} required />
+      <Input id={`room-rate-${room.key}`} label="Nightly rate (₹)" type="number" min="0.01" step="0.01" value={room.nightlyRate} onChange={(event) => onChange({ nightlyRate: event.target.value })} required />
+      <Input id={`room-capacity-${room.key}`} label="Rooms of this type" type="number" min="1" value={room.capacity} onChange={(event) => onChange({ capacity: event.target.value })} required />
+      <Input id={`room-party-${room.key}`} label="Maximum party size" type="number" min="1" value={room.maxPartySize} onChange={(event) => onChange({ maxPartySize: event.target.value })} required />
+    </div>
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={room.beachView} onChange={(event) => onChange({ beachView: event.target.checked })} />Beach view</label>
+      <button type="button" className={secondaryButton} onClick={onRemove}>Remove Room Type {number}</button>
+    </div>
+  </fieldset>;
+}
+
 function DraftEditor({ listing }: { listing: ListingDetail }) {
   const navigate = useNavigate();
   const [name, setName] = useState(listing.name);
@@ -100,7 +144,7 @@ function DraftEditor({ listing }: { listing: ListingDetail }) {
     setRooms((current) => current.map((room) => room.key === key ? { ...room, ...changes } : room));
   }
 
-  async function run(task: () => Promise<void>) {
+  async function performDraftRequest(task: () => Promise<void>) {
     setBusy(true);
     setError("");
     setNotice("");
@@ -126,7 +170,7 @@ function DraftEditor({ listing }: { listing: ListingDetail }) {
       setError("Check the listing fields and give each Room Type a distinct name, a price, and a valid capacity.");
       return;
     }
-    void run(async () => {
+    void performDraftRequest(async () => {
       await listingRequest(path, listingJson("PUT", input.data));
       if (publish) {
         await listingRequest(`${path}/publish`, { method: "POST" });
@@ -147,7 +191,7 @@ function DraftEditor({ listing }: { listing: ListingDetail }) {
       setError("Choose JPEG, PNG, or WebP photos up to 5 MB each.");
       return;
     }
-    void run(async () => {
+    void performDraftRequest(async () => {
       for (const file of files) {
         const response = await listingRequest(`${path}/photos`, { method: "POST", headers: { "Content-Type": file.type }, body: file });
         const photo = listingPhotoView.parse(await response.json());
@@ -158,7 +202,7 @@ function DraftEditor({ listing }: { listing: ListingDetail }) {
   }
 
   function removePhoto(id: string) {
-    void run(async () => {
+    void performDraftRequest(async () => {
       await listingRequest(`${path}/photos/${id}`, { method: "DELETE" });
       setPhotos((current) => current.filter((photo) => photo.id !== id));
       setNotice("Photo removed.");
@@ -169,28 +213,14 @@ function DraftEditor({ listing }: { listing: ListingDetail }) {
     <section className="w-full max-w-4xl" aria-labelledby="draft-heading">
       <Link to="/admin" className={`${link} text-sm`}>All listings</Link>
       <h1 id="draft-heading" className="mb-6 mt-3 text-4xl font-semibold tracking-tight">Edit Hotel Listing</h1>
-      <section className={`${panel} mb-5`} aria-labelledby="photos-heading">
-        <h2 id="photos-heading" className="text-xl font-semibold">Photos ({photos.length} of {photosPerListing})</h2>
-        <ul className="mt-3 grid gap-3 sm:grid-cols-3">
-          {photos.map((photo, index) => <li key={photo.id}>
-            <img src={photo.url} alt={`Hotel photo ${index + 1}`} className="aspect-video w-full rounded-lg object-cover" />
-            <button type="button" disabled={busy} onClick={() => removePhoto(photo.id)} className={`${secondaryButton} mt-2`}>Remove photo {index + 1}</button>
-          </li>)}
-        </ul>
-        {photos.length < photosPerListing && <div className="mt-5 grid gap-2">
-          <label className="text-sm font-medium" htmlFor="hotel-photos">Upload photos</label>
-          <input id="hotel-photos" type="file" accept={photoTypes.join(",")} multiple disabled={busy}
-            onChange={(event) => { const files = Array.from(event.currentTarget.files ?? []); event.currentTarget.value = ""; upload(files); }}
-            className="w-full text-sm file:mr-3 file:rounded-lg file:border-0 file:bg-sand file:px-3 file:py-2 file:font-medium" />
-        </div>}
-      </section>
+      <PhotoPanel photos={photos} disabled={busy} onUpload={upload} onRemove={removePhoto} />
       <form onSubmit={submit}>
         <fieldset disabled={busy} className="grid min-w-0 gap-5">
           <section className={`${panel} grid gap-4`} aria-labelledby="details-heading">
             <h2 id="details-heading" className="text-xl font-semibold">Hotel details</h2>
             <Input id="hotel-name" label="Name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required />
-            <Input id="hotel-city" label="City" value={city} onChange={(event) => setCity(event.target.value)} maxLength={100} />
-            <Input id="hotel-address" label="Street address" value={address} onChange={(event) => setAddress(event.target.value)} maxLength={300} />
+            <Input id="hotel-city" label="City (optional)" value={city} onChange={(event) => setCity(event.target.value)} maxLength={100} />
+            <Input id="hotel-address" label="Address" value={address} onChange={(event) => setAddress(event.target.value)} maxLength={300} />
             <p className="text-sm text-stone-600">Click the hotel’s location on the map, or enter its coordinates.</p>
             <Suspense fallback={<p>Loading map…</p>}><ListingMap pin={pin} onPick={pickPin} /></Suspense>
             <div className="grid gap-3 sm:grid-cols-2">
@@ -211,19 +241,9 @@ function DraftEditor({ listing }: { listing: ListingDetail }) {
           <section className={`${panel} grid gap-4`} aria-labelledby="room-types-heading">
             <h2 id="room-types-heading" className="text-xl font-semibold">Room Types</h2>
             <p className="text-sm text-stone-600">To publish, add two to four Room Types with at least ten rooms in each.</p>
-            {rooms.map((room, index) => <fieldset key={room.key} className="grid min-w-0 gap-3 rounded-xl border border-stone-200 p-4">
-              <legend className="px-1 font-medium">Room Type {index + 1}</legend>
-              <div className="grid gap-3 sm:grid-cols-2">
-                <Input id={`room-name-${room.key}`} label="Room Type name" value={room.name} onChange={(event) => updateRoom(room.key, { name: event.target.value })} maxLength={80} required />
-                <Input id={`room-rate-${room.key}`} label="Nightly rate (₹)" type="number" min="0.01" step="0.01" value={room.nightlyRate} onChange={(event) => updateRoom(room.key, { nightlyRate: event.target.value })} required />
-                <Input id={`room-capacity-${room.key}`} label="Rooms of this type" type="number" min="1" value={room.capacity} onChange={(event) => updateRoom(room.key, { capacity: event.target.value })} required />
-                <Input id={`room-party-${room.key}`} label="Maximum party size" type="number" min="1" value={room.maxPartySize} onChange={(event) => updateRoom(room.key, { maxPartySize: event.target.value })} required />
-              </div>
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={room.beachView} onChange={(event) => updateRoom(room.key, { beachView: event.target.checked })} />Beach view</label>
-                <button type="button" className={secondaryButton} onClick={() => setRooms((current) => current.filter((item) => item.key !== room.key))}>Remove Room Type {index + 1}</button>
-              </div>
-            </fieldset>)}
+            {rooms.map((room, index) => <RoomTypeEditor key={room.key} room={room} number={index + 1}
+              onChange={(changes) => updateRoom(room.key, changes)}
+              onRemove={() => setRooms((current) => current.filter((item) => item.key !== room.key))} />)}
             <button type="button" className={`${secondaryButton} justify-self-start`} disabled={rooms.length >= maxRoomTypes} onClick={() => setRooms((current) => [...current, newRoom()])}>Add Room Type</button>
           </section>
           <div className="flex flex-wrap items-center gap-3">

@@ -28,7 +28,7 @@ export function PublicListings() {
               {listing.coverUrl && <img src={listing.coverUrl} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />}
               <div className="p-5">
                 <h2 className="text-xl font-semibold tracking-tight group-hover:text-brand">{listing.name}</h2>
-                <p className="mt-2 text-sm text-stone-600">{listing.city}</p>
+                <p className="mt-2 text-sm text-stone-600">{listing.city || listing.address}</p>
               </div>
             </Link>
           </li>)}
@@ -44,7 +44,7 @@ export function PublicListing() {
     <article className="w-full">
       <Link to="/" className="text-sm font-medium text-brand underline underline-offset-4">All hotels</Link>
       <h1 className="mt-4 text-4xl font-semibold tracking-tight sm:text-5xl">{hotel.name}</h1>
-      <p className="mt-2 text-stone-600">{hotel.address}, {hotel.city}</p>
+      <p className="mt-2 text-stone-600">{[hotel.address, hotel.city].filter(Boolean).join(", ")}</p>
       <div className="mt-7 grid gap-3 overflow-hidden rounded-2xl sm:grid-cols-3 sm:grid-rows-2">
         {hotel.photos.map((photo, position) => (
           <img key={photo.id} src={photo.url} alt={`${hotel.name}, photo ${position + 1}`}

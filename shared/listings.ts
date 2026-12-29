@@ -39,7 +39,10 @@ export const saveListingDraft = z.object({
 export const listingSummary = z.object({
   id: z.uuid(), name: z.string(), status: z.enum(["draft", "published"]), city: z.string(), address: z.string(), coverUrl: z.url().nullable(),
 });
-export const listingPhotoView = z.object({ id: z.uuid(), url: z.url() });
+export const listingPhotoView = z.object({
+  id: z.uuid(),
+  url: z.union([z.url({ protocol: /^https$/ }), z.string().startsWith("/api/admin/listings/")]),
+});
 export const listingDetail = listingSummary.omit({ coverUrl: true }).extend({
   pin: mapPin.nullable(), amenities: amenityList, photos: z.array(listingPhotoView), roomTypes: z.array(roomTypeFields.extend({ id: z.uuid() })),
 });

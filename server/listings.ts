@@ -16,6 +16,7 @@ const photoMime = z.enum(photoTypes);
 const parseJson = json({ limit: "32kb" });
 const parsePhoto = raw({ type: [...photoTypes], limit: maxPhotoBytes, inflate: false });
 type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
+type ListingAudience = "guest" | "site-admin";
 
 class ListingError extends Error {
   readonly status: number;
@@ -41,19 +42,27 @@ function readInput<Output>(schema: z.ZodType<Output>, body: unknown): Output {
   return result.data;
 }
 
-function summaries(db: Database, publishedOnly: boolean) {
+function publicationFilter(audience: ListingAudience) {
+  return audience === "guest" ? eq(hotelListing.status, "published") : undefined;
+}
+
+function draftPhotoUrl(listing: string, photo: string) {
+  return `/api/admin/listings/${listing}/photos/${photo}/preview`;
+}
+
+function summaries(db: Database, audience: ListingAudience) {
   const cover = db.select({ url: listingPhoto.url }).from(listingPhoto)
     .where(eq(listingPhoto.listingId, hotelListing.id)).orderBy(asc(listingPhoto.position)).limit(1);
   return db.select({
     id: hotelListing.id, name: hotelListing.name, status: hotelListing.status,
-    city: hotelListing.city, address: hotelListing.address, coverUrl: sql<string | null>`(${cover})`,
-  }).from(hotelListing).where(publishedOnly ? eq(hotelListing.status, "published") : undefined)
+    city: hotelListing.city, address: hotelListing.address, coverUrl: audience === "guest" ? sql<string | null>`(${cover})` : sql<null>`null`,
+  }).from(hotelListing).where(publicationFilter(audience))
     .orderBy(asc(hotelListing.name), asc(hotelListing.id));
 }
 
-async function detail(db: Database, id: string, publishedOnly: boolean): Promise<ListingDetail> {
+async function detail(db: Database, id: string, audience: ListingAudience): Promise<ListingDetail> {
   const [listing] = await db.select().from(hotelListing).where(and(
-    eq(hotelListing.id, id), publishedOnly ? eq(hotelListing.status, "published") : undefined,
+    eq(hotelListing.id, id), publicationFilter(audience),
   ));
   if (!listing) throw new ListingError(404, "Hotel Listing not found.");
   const [photos, rooms] = await Promise.all([
@@ -66,7 +75,8 @@ async function detail(db: Database, id: string, publishedOnly: boolean): Promise
   ]);
   const { latitude, longitude, ...fields } = listing;
   return {
-    ...fields, photos, roomTypes: rooms,
+    ...fields, roomTypes: rooms,
+    photos: photos.map((photo) => listing.status === "draft" ? { id: photo.id, url: draftPhotoUrl(id, photo.id) } : photo),
     pin: latitude === null || longitude === null ? null : { latitude, longitude },
   };
 }
@@ -130,13 +140,13 @@ export function adminListings(db: Database, origin: string, images?: ListingImag
     next();
   });
 
-  router.get("/", async (_request, response) => response.json(await summaries(db, false)));
+  router.get("/", async (_request, response) => response.json(await summaries(db, "site-admin")));
   router.post("/", parseJson, async (request, response) => {
     const input = readInput(createListingDraft, request.body);
     const [draft] = await db.insert(hotelListing).values(input).returning();
     response.status(201).json({ id: draft.id });
   });
-  router.get("/:id", async (request, response) => response.json(await detail(db, validId(request.params.id), false)));
+  router.get("/:id", async (request, response) => response.json(await detail(db, validId(request.params.id), "site-admin")));
 
   router.put("/:id", parseJson, async (request, response) => {
     const id = validId(request.params.id);
@@ -171,20 +181,30 @@ export function adminListings(db: Database, origin: string, images?: ListingImag
       console.error("Hotel Listing photo upload failed.");
       throw new ListingError(502, "The photo service could not save that image. Try again.");
     });
-    try {
-      const photo = await withDraft(db, id, async (tx) => {
-        const photos = await tx.select({ position: listingPhoto.position }).from(listingPhoto).where(eq(listingPhoto.listingId, id));
-        const position = [0, 1, 2].find((slot) => photos.every((item) => item.position !== slot));
-        if (position === undefined) throw new ListingError(409, "Remove a photo before uploading another.");
-        const [saved] = await tx.insert(listingPhoto).values({ listingId: id, position, ...upload })
-          .returning({ id: listingPhoto.id, url: listingPhoto.url });
-        return saved;
-      });
-      response.status(201).json(photo);
-    } catch (error) {
-      await removeCloudPhoto(storage, upload.assetId);
+    const photo = await withDraft(db, id, async (tx) => {
+      const photos = await tx.select({ position: listingPhoto.position }).from(listingPhoto).where(eq(listingPhoto.listingId, id));
+      if (photos.length >= photosPerListing) throw new ListingError(409, "Remove a photo before uploading another.");
+      const position = Math.max(-1, ...photos.map((item) => item.position)) + 1;
+      const [saved] = await tx.insert(listingPhoto).values({ listingId: id, position, ...upload })
+        .returning({ id: listingPhoto.id });
+      return saved;
+    }).catch(async (error: unknown) => {
+      // If the commit outcome is uncertain, never remove an image the database may reference.
+      const referenced = await db.select({ id: listingPhoto.id }).from(listingPhoto)
+        .where(eq(listingPhoto.assetId, upload.assetId)).then((rows) => rows.length > 0, () => true);
+      if (!referenced) await removeCloudPhoto(storage, upload.assetId);
       throw error;
-    }
+    });
+    response.status(201).json({ id: photo.id, url: draftPhotoUrl(id, photo.id) });
+  });
+
+  router.get("/:id/photos/:photoId/preview", async (request, response) => {
+    const id = validId(request.params.id);
+    const photoId = validId(request.params.photoId);
+    const [photo] = await db.select({ assetId: listingPhoto.assetId, url: listingPhoto.url }).from(listingPhoto)
+      .where(and(eq(listingPhoto.listingId, id), eq(listingPhoto.id, photoId)));
+    if (!photo) throw new ListingError(404, "Photo not found.");
+    response.redirect(302, requireImageStorage(images).preview(photo));
   });
 
   router.delete("/:id/photos/:photoId", async (request, response) => {
@@ -204,8 +224,8 @@ export function adminListings(db: Database, origin: string, images?: ListingImag
   router.post("/:id/publish", async (request, response) => {
     const id = validId(request.params.id);
     await withDraft(db, id, async (tx, draft) => {
-      if (!draft.city || !draft.address || draft.latitude === null || draft.longitude === null) {
-        throw new ListingError(422, "Enter the city and address, then set a map pin before publishing.");
+      if (!draft.address || draft.latitude === null || draft.longitude === null) {
+        throw new ListingError(422, "Enter the address and set a map pin before publishing.");
       }
       const photos = await tx.select({ id: listingPhoto.id }).from(listingPhoto).where(eq(listingPhoto.listingId, id));
       if (photos.length !== photosPerListing) throw new ListingError(422, "Add exactly three photos before publishing.");
@@ -226,8 +246,8 @@ export function adminListings(db: Database, origin: string, images?: ListingImag
 
 export function publicListings(db: Database) {
   const router = Router();
-  router.get("/", async (_request, response) => response.json(await summaries(db, true)));
-  router.get("/:id", async (request, response) => response.json(await detail(db, validId(request.params.id), true)));
+  router.get("/", async (_request, response) => response.json(await summaries(db, "guest")));
+  router.get("/:id", async (request, response) => response.json(await detail(db, validId(request.params.id), "guest")));
   router.use(handleListingError);
   return router;
 }

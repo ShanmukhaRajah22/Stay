@@ -23,7 +23,7 @@ export function createApp(options: AppOptions) {
   app.set("trust proxy", options.trustProxyHops ?? false);
   app.use(helmet({
     strictTransportSecurity: options.origin.startsWith("https:") ? undefined : false,
-    contentSecurityPolicy: { directives: { imgSrc: ["'self'", "data:", "https://res.cloudinary.com", "https://tile.openstreetmap.org"] } },
+    contentSecurityPolicy: { directives: { imgSrc: ["'self'", "data:", "https://res.cloudinary.com", "https://api.cloudinary.com", "https://tile.openstreetmap.org"] } },
     referrerPolicy: { policy: "strict-origin-when-cross-origin" },
   }));
 

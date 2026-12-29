@@ -36,6 +36,7 @@ before(async () => {
         const assetId = randomUUID();
         return { assetId, url: `https://res.cloudinary.com/stay-demo/image/upload/${assetId}.png` };
       },
+      preview: ({ assetId }) => `https://api.cloudinary.com/v1_1/stay-demo/image/download?public_id=${assetId}`,
       remove: async () => {},
     },
   }));
@@ -87,6 +88,7 @@ test("a Site Admin can save a draft that guests cannot create or see", async () 
   const detail = await request(`/api/admin/listings/${id}`, "GET", adminCookie);
   assert.equal(detail.status, 200);
   assert.equal((await detail.json()).name, name);
+  assert.equal((await request(`/api/admin/listings/${id}`, "GET", guestCookie)).status, 403);
   assert.equal((await request(`/api/listings/${id}`)).status, 404);
   const gallery: { id: string }[] = await (await request("/api/listings")).json();
   assert.ok(!gallery.some((listing) => listing.id === id));
@@ -110,6 +112,9 @@ test("only a complete Hotel Listing can be published and browsed", async () => {
     amenities: ["wifi", "parking"], roomTypes: rooms,
   };
   assert.equal((await request(adminPath, "PUT", adminCookie, details)).status, 204);
+  const withoutPhotos = await publish();
+  assert.equal(withoutPhotos.status, 422);
+  assert.match((await withoutPhotos.json()).message, /exactly three photos/i);
   const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aSakAAAAASUVORK5CYII=", "base64");
   function photo(bytes = png) {
     return fetch(`${origin}${adminPath}/photos`, {
@@ -117,8 +122,21 @@ test("only a complete Hotel Listing can be published and browsed", async () => {
     });
   }
   assert.equal((await photo(Buffer.from("not an image"))).status, 415);
-  for (let index = 0; index < 3; index++) assert.equal((await photo()).status, 201);
+  const firstUpload = await photo();
+  assert.equal(firstUpload.status, 201);
+  const first: { id: string; url: string } = await firstUpload.json();
+  assert.match(first.url, /^\/api\/admin\/listings\//);
+  assert.equal((await request(first.url, "GET", guestCookie)).status, 403);
+  assert.equal((await request(first.url)).status, 401);
+  const preview = await fetch(`${origin}${first.url}`, { headers: { Cookie: adminCookie }, redirect: "manual" });
+  assert.equal(preview.status, 302);
+  assert.match(preview.headers.get("location") ?? "", /^https:\/\/api\.cloudinary\.com\//);
+  for (let index = 0; index < 2; index++) assert.equal((await photo()).status, 201);
   assert.equal((await photo()).status, 409);
+  assert.equal((await request(`${adminPath}/photos/${first.id}`, "DELETE", adminCookie)).status, 204);
+  const replacementUpload = await photo();
+  assert.equal(replacementUpload.status, 201);
+  const replacement: { id: string } = await replacementUpload.json();
 
   const insufficientCapacity = await publish();
   assert.equal(insufficientCapacity.status, 422);
@@ -137,6 +155,7 @@ test("only a complete Hotel Listing can be published and browsed", async () => {
   assert.deepEqual(listing.pin, details.pin);
   assert.deepEqual(listing.amenities, ["wifi", "parking"]);
   assert.equal(listing.photos.length, 3);
+  assert.equal(listing.photos[2].id, replacement.id);
   assert.ok(listing.photos.every((item: { url: string; assetId?: string }) => item.url.startsWith("https://res.cloudinary.com/stay-demo/") && !item.assetId));
   assert.equal(listing.roomTypes.find((room: { name: string }) => room.name === "Suite").nightlyRatePaise, 825000);
   const gallery: { id: string }[] = await (await request("/api/listings")).json();

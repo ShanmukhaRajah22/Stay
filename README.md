@@ -26,7 +26,7 @@ npm run admin:grant -- you@example.com
 
 ## Publish a Hotel Listing
 
-Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in `.env` to enable photo uploads. Keep the API secret on the server. After signing in as a Site Admin, open **Account → Site Admin**, create a draft, and enter the hotel name, city, and address. Select a point on the map or enter its coordinates. Add exactly three JPEG, PNG, or WebP photos up to 5 MB each, plus two to four Room Types with at least ten rooms per type. Publish when the listing is ready, then open the homepage to see it as a Guest.
+Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in `.env` to enable photo uploads. Keep the API secret on the server. After signing in as a Site Admin, open **Account → Site Admin**, create a draft, and enter the hotel name and address. Add the city separately if useful, then select a point on the map or enter its coordinates. Add exactly three JPEG, PNG, or WebP photos up to 5 MB each, plus two to four Room Types with at least ten rooms per type. Draft photo previews require Site Admin access. Publish when the listing is ready, then open the homepage to see it as a Guest.
 
 The map uses Leaflet and OpenStreetMap tiles for the demo. The Hotel Listing tests use PostgreSQL and controlled photo storage, so they do not use Cloudinary credentials or upload real images.
 
