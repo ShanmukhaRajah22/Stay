@@ -8,7 +8,7 @@ import {
   maxPhotoBytes, maxRoomTypes, photosPerListing, photoTypes, saveListingDraft,
 } from "../shared/listings.ts";
 import type { ListingDetail, MapPin } from "../shared/listings.ts";
-import { listingErrorMessage, listingJson, listingRequest } from "./listing-api.ts";
+import { apiErrorMessage, jsonRequest, apiRequest } from "./api.ts";
 import { Button, Input } from "./ui.tsx";
 
 const ListingMap = lazy(() => import("./listing-map.tsx"));
@@ -18,22 +18,22 @@ const panel = "rounded-2xl border border-stone-200 bg-white p-5 sm:p-6";
 const secondaryButton = "cursor-pointer rounded-lg border border-stone-300 px-3 py-2 text-sm font-medium hover:bg-sand disabled:cursor-not-allowed disabled:opacity-55";
 
 export async function loadAdminListings() {
-  return z.array(listingSummary).parse(await (await listingRequest(adminApi)).json());
+  return z.array(listingSummary).parse(await (await apiRequest(adminApi)).json());
 }
 
 export async function loadAdminListing({ params }: LoaderFunctionArgs) {
-  return listingDetail.parse(await (await listingRequest(`${adminApi}/${encodeURIComponent(params.id ?? "")}`)).json());
+  return listingDetail.parse(await (await apiRequest(`${adminApi}/${encodeURIComponent(params.id ?? "")}`)).json());
 }
 
 export async function createDraft({ request }: ActionFunctionArgs) {
   const input = createListingDraft.safeParse(Object.fromEntries(await request.formData()));
   if (!input.success) return { error: input.error.issues[0].message };
   try {
-    const response = await listingRequest(adminApi, listingJson("POST", input.data));
+    const response = await apiRequest(adminApi, jsonRequest("POST", input.data));
     const draft = z.object({ id: z.uuid() }).parse(await response.json());
     return redirect(`/admin/listings/${draft.id}`);
   } catch (error) {
-    return { error: await listingErrorMessage(error) };
+    return { error: await apiErrorMessage(error) };
   }
 }
 
@@ -117,6 +117,7 @@ function DraftEditor({ listing }: { listing: ListingDetail }) {
   const [name, setName] = useState(listing.name);
   const [city, setCity] = useState(listing.city);
   const [address, setAddress] = useState(listing.address);
+  const [timeZone, setTimeZone] = useState(listing.timeZone);
   const [latitude, setLatitude] = useState(listing.pin?.latitude.toString() ?? "");
   const [longitude, setLongitude] = useState(listing.pin?.longitude.toString() ?? "");
   const [selectedAmenities, setAmenities] = useState(listing.amenities);
@@ -148,7 +149,7 @@ function DraftEditor({ listing }: { listing: ListingDetail }) {
     setBusy(true);
     setError("");
     setNotice("");
-    try { await task(); } catch (failure) { setError(await listingErrorMessage(failure)); }
+    try { await task(); } catch (failure) { setError(await apiErrorMessage(failure)); }
     finally { setBusy(false); }
   }
 
@@ -160,20 +161,20 @@ function DraftEditor({ listing }: { listing: ListingDetail }) {
       return;
     }
     const input = saveListingDraft.safeParse({
-      name, city, address, pin, amenities: selectedAmenities,
+      name, city, address, timeZone, pin, amenities: selectedAmenities,
       roomTypes: rooms.map((room) => ({
         name: room.name, capacity: Number(room.capacity), maxPartySize: Number(room.maxPartySize),
         nightlyRatePaise: Math.round(Number(room.nightlyRate) * 100), beachView: room.beachView,
       })),
     });
     if (!input.success) {
-      setError("Check the listing fields and give each Room Type a distinct name, a price, and a valid capacity.");
+      setError(input.error.issues[0]?.message ?? "Check the listing fields before saving.");
       return;
     }
     void performDraftRequest(async () => {
-      await listingRequest(path, listingJson("PUT", input.data));
+      await apiRequest(path, jsonRequest("PUT", input.data));
       if (publish) {
-        await listingRequest(`${path}/publish`, { method: "POST" });
+        await apiRequest(`${path}/publish`, { method: "POST" });
         await navigate(`/hotels/${listing.id}`);
       } else {
         setNotice("Draft saved.");
@@ -193,7 +194,7 @@ function DraftEditor({ listing }: { listing: ListingDetail }) {
     }
     void performDraftRequest(async () => {
       for (const file of files) {
-        const response = await listingRequest(`${path}/photos`, { method: "POST", headers: { "Content-Type": file.type }, body: file });
+        const response = await apiRequest(`${path}/photos`, { method: "POST", headers: { "Content-Type": file.type }, body: file });
         const photo = listingPhotoView.parse(await response.json());
         setPhotos((current) => [...current, photo]);
       }
@@ -203,7 +204,7 @@ function DraftEditor({ listing }: { listing: ListingDetail }) {
 
   function removePhoto(id: string) {
     void performDraftRequest(async () => {
-      await listingRequest(`${path}/photos/${id}`, { method: "DELETE" });
+      await apiRequest(`${path}/photos/${id}`, { method: "DELETE" });
       setPhotos((current) => current.filter((photo) => photo.id !== id));
       setNotice("Photo removed.");
     });
@@ -221,6 +222,8 @@ function DraftEditor({ listing }: { listing: ListingDetail }) {
             <Input id="hotel-name" label="Name" value={name} onChange={(event) => setName(event.target.value)} maxLength={120} required />
             <Input id="hotel-city" label="City (optional)" value={city} onChange={(event) => setCity(event.target.value)} maxLength={100} />
             <Input id="hotel-address" label="Address" value={address} onChange={(event) => setAddress(event.target.value)} maxLength={300} />
+            <Input id="hotel-time-zone" label="Hotel time zone" value={timeZone} onChange={(event) => setTimeZone(event.target.value)} maxLength={80} required aria-describedby="hotel-time-zone-help" />
+            <p id="hotel-time-zone-help" className="-mt-2 text-sm text-stone-600">Use an IANA time zone such as Asia/Kolkata. This sets the hotel’s check-in calendar.</p>
             <p className="text-sm text-stone-600">Click the hotel’s location on the map, or enter its coordinates.</p>
             <Suspense fallback={<p>Loading map…</p>}><ListingMap pin={pin} onPick={pickPin} /></Suspense>
             <div className="grid gap-3 sm:grid-cols-2">

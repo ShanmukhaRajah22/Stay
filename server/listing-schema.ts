@@ -1,5 +1,6 @@
 import { boolean, doublePrecision, integer, pgEnum, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
 import type { SaveListingDraft } from "../shared/listings.ts";
+import { defaultHotelTimeZone } from "../shared/stay-dates.ts";
 
 export const listingStatus = pgEnum("listing_status", ["draft", "published"]);
 
@@ -9,6 +10,7 @@ export const hotelListing = pgTable("hotel_listing", {
   status: listingStatus("status").notNull().default("draft"),
   city: text("city").notNull().default(""),
   address: text("address").notNull().default(""),
+  timeZone: text("time_zone").notNull().default(defaultHotelTimeZone),
   latitude: doublePrecision("latitude"),
   longitude: doublePrecision("longitude"),
   amenities: text("amenities").array().$type<SaveListingDraft["amenities"]>().notNull().default([]),

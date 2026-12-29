@@ -13,6 +13,7 @@
     "start": "node --env-file-if-exists=.env server/index.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --env-file-if-exists=.env --test --test-concurrency=1 server/*.test.ts",
+    "test:browser": "npm run build && node --env-file-if-exists=.env node_modules/@playwright/test/cli.js test",
     "db:migrate": "node --env-file-if-exists=.env server/migrate.ts",
     "db:generate": "drizzle-kit generate",
     "admin:grant": "node --env-file-if-exists=.env server/grant-admin.ts"
@@ -39,6 +40,7 @@
     }
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/vite": "^4.3.5",
     "@types/express": "^5.0.6",
     "@types/leaflet": "^1.9.23",

@@ -1,6 +1,6 @@
 # Stay
 
-Stay is a hotel discovery and reservation project. Guests can browse published hotels, and Site Admins can prepare and publish Hotel Listings.
+Stay is a hotel discovery and reservation project. Guests can browse published hotels and reserve rooms, and Site Admins can prepare and publish Hotel Listings.
 
 ## Run locally
 
@@ -30,12 +30,17 @@ Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` i
 
 The map uses Leaflet and OpenStreetMap tiles for the demo. The Hotel Listing tests use PostgreSQL and controlled photo storage, so they do not use Cloudinary credentials or upload real images.
 
+## Reserve a room
+
+On a published Hotel Listing, choose **Reserve room** beside a Room Type. Sign in, choose check-in and check-out dates and a Party Size, and review the total before confirming. Reservations count nights through the day before check-out and follow the hotel time zone set in the listing editor. Existing listings default to `Asia/Kolkata`. The confirmation is available under **Account → My bookings**. Payment is arranged separately with the hotel.
+
 ## Project layout and checks
 
 - `client/` has the React Router screens and Tailwind styles.
 - `server/` has Express, the Better Auth setup, Drizzle migrations, and PostgreSQL-backed HTTP tests.
 - `shared/` has the Zod schemas reused by the account forms and the server.
 - `npm test` runs the `*.test.ts` files against `TEST_DATABASE_URL`. The tests apply migrations, create test accounts, and control email delivery.
+- `npm run test:browser` builds the client and runs the Playwright booking walkthrough with the same test database. Install Chromium once with `npx playwright install chromium`, or set `STAY_BROWSER_CHANNEL=chrome` to use an installed Google Chrome.
 - `npm run typecheck` checks the client, server, and tests. `npm run build` also builds the client.
 - `npm run db:generate -- --name your_change` generates a migration after you edit the schema. Review it before running `npm run db:migrate`.
 

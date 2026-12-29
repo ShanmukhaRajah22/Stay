@@ -7,12 +7,14 @@ import { createAuth } from "./auth.ts";
 import type { ErrorRequestHandler, Request, RequestHandler, Response } from "express";
 import { adminListings, publicListings } from "./listings.ts";
 import type { ListingImages } from "./listing-images.ts";
+import { bookingRoutes } from "./bookings.ts";
 
 type AppOptions = Parameters<typeof createAuth>[0] & {
   checkAuthLimit: (key: string) => Promise<{ success: boolean; reset: number }>;
   trustProxyHops?: number;
   clientDirectory?: string;
   listingImages?: ListingImages;
+  now?: () => Date;
 };
 
 export function createApp(options: AppOptions) {
@@ -75,6 +77,7 @@ export function createApp(options: AppOptions) {
   app.get("/api/admin/access", requireSiteAdmin, (_request, response) => response.status(204).end());
   app.use("/api/admin/listings", requireSiteAdmin, adminListings(options.db, options.origin, options.listingImages));
   app.use("/api/listings", publicListings(options.db));
+  app.use("/api/bookings", bookingRoutes(options.db, options.origin, requireAccount, options.now ?? (() => new Date())));
 
   app.use("/api", (_request, response) => response.status(404).json({ message: "Page not found." }));
   if (options.clientDirectory) {

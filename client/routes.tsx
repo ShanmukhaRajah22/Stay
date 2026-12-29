@@ -5,6 +5,10 @@ import { accountLimits, accountPaths, accountRoles, resetPasswordFields, resetRe
 import { Button, Card, Input } from "./ui.tsx";
 import { AdminListing, AdminListings, createDraft, loadAdminListing, loadAdminListings } from "./admin-listings.tsx";
 import { ListingRouteError, loadPublicListing, loadPublicListings, PublicListing, PublicListings } from "./public-listings.tsx";
+import {
+  BookingConfirmation, BookingRouteError, bookingReturnPath, Checkout, confirmBooking,
+  loadBooking, loadBookings, loadCheckout, MyBookings,
+} from "./booking-pages.tsx";
 
 const forms = {
   signIn: { title: "Sign in", submit: "Sign in", pending: "Signing in…", schema: signInFields },
@@ -24,16 +28,24 @@ async function sendAccountRequest(path: string, data: object) {
   });
 }
 
+function accountPage(path: string, next: string | null, flags: Record<string, string> = {}) {
+  const query = new URLSearchParams(flags);
+  if (next) query.set("next", next);
+  return query.size > 0 ? `${path}?${query}` : path;
+}
+
 function accountAction(kind: FormKind) {
   return async ({ request }: ActionFunctionArgs): Promise<FormResult | Response> => {
     const form = forms[kind];
     const result = form.schema.safeParse(Object.fromEntries(await request.formData()));
     if (!result.success) return { error: result.error.issues[0]?.message ?? "Check your details and try again." };
+    const page = new URL(request.url);
+    const next = bookingReturnPath(page.searchParams.get("next"), page.origin);
 
     const data = {
       ...result.data,
-      ...(kind === "signUp" || kind === "signIn" ? { callbackURL: "/sign-in?verified=1" } : {}),
-      ...(kind === "forgot" ? { redirectTo: "/reset-password" } : {}),
+      ...(kind === "signUp" || kind === "signIn" ? { callbackURL: accountPage("/sign-in", next, { verified: "1" }) } : {}),
+      ...(kind === "forgot" ? { redirectTo: accountPage("/reset-password", next) } : {}),
     };
     const response = await sendAccountRequest(accountPaths[kind], data).catch(() => undefined);
     if (!response || response.status >= 500) return { error: "Stay is temporarily unavailable. Please try again shortly." };
@@ -46,7 +58,7 @@ function accountAction(kind: FormKind) {
     }
     if (kind === "signUp") return { notice: "Check your inbox for a link to verify your email." };
     if (kind === "forgot") return { notice: "If an account exists for that email, you’ll receive a reset link." };
-    return redirect(kind === "reset" ? "/sign-in?reset=1" : "/account");
+    return redirect(kind === "reset" ? accountPage("/sign-in", next, { reset: "1" }) : next ?? "/account");
   };
 }
 
@@ -54,6 +66,7 @@ function AccountForm({ kind }: { kind: FormKind }) {
   const form = forms[kind];
   const result = useActionData<FormResult>();
   const [params] = useSearchParams();
+  const next = bookingReturnPath(params.get("next"), window.location.origin);
   const sending = useNavigation().state === "submitting";
   const token = params.get("token");
   const notice = result?.notice ?? (kind === "signIn" && !result?.error ? (
@@ -67,7 +80,7 @@ function AccountForm({ kind }: { kind: FormKind }) {
       {notice && <p role="status" className="mb-5 rounded-lg bg-green-50 p-3 text-sm text-brand-dark">{notice}</p>}
       {result?.error && <p role="alert" className="mb-5 rounded-lg bg-red-50 p-3 text-sm text-red-900">{result.error}</p>}
       {kind === "reset" && !token ? (
-        <p className="text-sm">This reset link is invalid or expired. <Link className={linkClass} to="/forgot-password">Request a new link</Link>.</p>
+        <p className="text-sm">This reset link is invalid or expired. <Link className={linkClass} to={accountPage("/forgot-password", next)}>Request a new link</Link>.</p>
       ) : !result?.notice && (
         <Form method="post" className="grid gap-5">
           {kind === "signUp" && <Input id="name" label="Name" name="name" autoComplete="name" maxLength={accountLimits.name} required />}
@@ -77,12 +90,12 @@ function AccountForm({ kind }: { kind: FormKind }) {
             <Input id="password" label={kind === "reset" ? "New password" : "Password"} name={kind === "reset" ? "newPassword" : "password"} type="password" autoComplete={kind === "signIn" ? "current-password" : "new-password"} minLength={kind === "signIn" ? undefined : accountLimits.minPassword} maxLength={accountLimits.maxPassword} required />
           )}
           {(kind === "signUp" || kind === "reset") && <p className="-mt-3 text-sm text-stone-600">Use at least {accountLimits.minPassword} characters.</p>}
-          {kind === "signIn" && <Link className={`${linkClass} justify-self-end text-sm`} to="/forgot-password">Forgot your password?</Link>}
+          {kind === "signIn" && <Link className={`${linkClass} justify-self-end text-sm`} to={accountPage("/forgot-password", next)}>Forgot your password?</Link>}
           <Button type="submit" disabled={sending}>{sending ? form.pending : form.submit}</Button>
         </Form>
       )}
       <p className="mt-6 text-sm text-stone-600">
-        {kind === "signIn" ? <>New to Stay? <Link className={linkClass} to="/sign-up">Create an account</Link></> : <Link className={linkClass} to="/sign-in">Back to sign in</Link>}
+        {kind === "signIn" ? <>New to Stay? <Link className={linkClass} to={accountPage("/sign-up", next)}>Create an account</Link></> : <Link className={linkClass} to={accountPage("/sign-in", next)}>Back to sign in</Link>}
       </p>
     </Card>
   );
@@ -113,6 +126,7 @@ function Account() {
     <Card title="Your account">
       <p className="font-medium">{name}</p>
       <p className="mb-5 break-all text-sm text-stone-600">{email}</p>
+      <Link className={`${linkClass} mb-5 block text-sm`} to="/bookings">My bookings</Link>
       {role === "site-admin" && <Link className={`${linkClass} mb-5 block text-sm`} to="/admin">Site Admin</Link>}
       {result?.error && <p role="alert" className="mb-4 text-sm text-red-900">{result.error}</p>}
       <Form method="post"><Button type="submit" disabled={sending}>Sign out</Button></Form>
@@ -138,6 +152,9 @@ export const router = createBrowserRouter([{
   children: [
     { index: true, loader: loadPublicListings, element: <PublicListings />, errorElement: <ListingRouteError /> },
     { path: "hotels/:id", loader: loadPublicListing, element: <PublicListing />, errorElement: <ListingRouteError /> },
+    { path: "book/:roomTypeId", loader: loadCheckout, action: confirmBooking, element: <Checkout />, errorElement: <BookingRouteError /> },
+    { path: "bookings", loader: loadBookings, element: <MyBookings />, errorElement: <BookingRouteError /> },
+    { path: "bookings/:id", loader: loadBooking, element: <BookingConfirmation />, errorElement: <BookingRouteError /> },
     { path: "sign-in", element: <AccountForm kind="signIn" />, action: accountAction("signIn") },
     { path: "sign-up", element: <AccountForm kind="signUp" />, action: accountAction("signUp") },
     { path: "forgot-password", element: <AccountForm kind="forgot" />, action: accountAction("forgot") },

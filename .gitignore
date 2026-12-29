@@ -4,3 +4,5 @@ dist/
 .env.*
 !.env.example
 .local-mail/
+playwright-report/
+test-results/

@@ -1,6 +1,7 @@
-import { boolean, check, index, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
+import { boolean, check, date, index, integer, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { accountRoles } from "../shared/account-forms.ts";
+import { roomType } from "./listing-schema.ts";
 export { hotelListing, listingPhoto, listingStatus, roomType } from "./listing-schema.ts";
 
 // Better Auth uses these four tables for password accounts and database sessions.
@@ -53,3 +54,23 @@ export const verification = pgTable("verification", {
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [index("verification_identifier_idx").on(table.identifier)]);
+
+export const booking = pgTable("booking", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  checkoutId: uuid("checkout_id").notNull(),
+  guestId: text("guest_id").notNull().references(() => user.id),
+  roomTypeId: uuid("room_type_id").notNull().references(() => roomType.id),
+  hotelName: text("hotel_name").notNull(),
+  roomTypeName: text("room_type_name").notNull(),
+  checkIn: date("check_in").notNull(),
+  checkOut: date("check_out").notNull(),
+  partySize: integer("party_size").notNull(),
+  nightlyRatePaise: integer("nightly_rate_paise").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  unique("booking_guest_checkout_unique").on(table.guestId, table.checkoutId),
+  index("booking_room_nights_idx").on(table.roomTypeId, table.checkIn, table.checkOut),
+  check("booking_dates_in_order", sql`${table.checkIn} < ${table.checkOut}`),
+  check("booking_party_size_positive", sql`${table.partySize} > 0`),
+  check("booking_nightly_rate_positive", sql`${table.nightlyRatePaise} > 0`),
+]);

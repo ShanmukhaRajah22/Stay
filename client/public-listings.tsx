@@ -3,17 +3,17 @@ import { isRouteErrorResponse, Link, useLoaderData, useRouteError } from "react-
 import type { LoaderFunctionArgs } from "react-router-dom";
 import { z } from "zod";
 import { amenities, listingDetail, listingSummary } from "../shared/listings.ts";
-import { listingRequest } from "./listing-api.ts";
+import { apiRequest } from "./api.ts";
+import { formatInr } from "./stay-format.ts";
 
 const ListingMap = lazy(() => import("./listing-map.tsx"));
-const rupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", minimumFractionDigits: 0, maximumFractionDigits: 2 });
 
 export async function loadPublicListings() {
-  return z.array(listingSummary).parse(await (await listingRequest("/api/listings")).json());
+  return z.array(listingSummary).parse(await (await apiRequest("/api/listings")).json());
 }
 
 export async function loadPublicListing({ params }: LoaderFunctionArgs) {
-  return listingDetail.parse(await (await listingRequest(`/api/listings/${encodeURIComponent(params.id ?? "")}`)).json());
+  return listingDetail.parse(await (await apiRequest(`/api/listings/${encodeURIComponent(params.id ?? "")}`)).json());
 }
 
 export function PublicListings() {
@@ -61,7 +61,10 @@ export function PublicListing() {
           <li key={room.id} className="rounded-xl border border-stone-200 bg-white p-5">
             <h3 className="text-lg font-semibold">{room.name}</h3>
             <p className="mt-1 text-sm text-stone-600">Up to {room.maxPartySize} {room.maxPartySize === 1 ? "guest" : "guests"}{room.beachView ? " · Beach view" : ""}</p>
-            <p className="mt-3 font-semibold text-brand">{rupees.format(room.nightlyRatePaise / 100)} <span className="text-sm font-normal text-stone-600">per night</span></p>
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
+              <p className="font-semibold text-brand">{formatInr(room.nightlyRatePaise)} <span className="text-sm font-normal text-stone-600">per night</span></p>
+              <Link to={`/book/${room.id}`} aria-label={`Reserve ${room.name}`} className="rounded-lg bg-brand px-4 py-2 text-sm font-semibold text-white hover:bg-brand-dark">Reserve room</Link>
+            </div>
           </li>
         ))}</ul>
       </section>

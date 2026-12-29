@@ -1,4 +1,4 @@
-export async function listingRequest(path: string, options?: RequestInit) {
+export async function apiRequest(path: string, options?: RequestInit) {
   const response = await fetch(path, options);
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => undefined);
@@ -9,10 +9,10 @@ export async function listingRequest(path: string, options?: RequestInit) {
   return response;
 }
 
-export function listingJson(method: string, data: object): RequestInit {
+export function jsonRequest(method: string, data: object): RequestInit {
   return { method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) };
 }
 
-export async function listingErrorMessage(error: unknown) {
+export async function apiErrorMessage(error: unknown) {
   return error instanceof Response ? await error.text() : "Stay could not complete this request. Try again.";
 }
