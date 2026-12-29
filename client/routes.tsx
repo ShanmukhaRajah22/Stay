@@ -3,7 +3,7 @@ import type { ActionFunctionArgs } from "react-router-dom";
 import { z } from "zod";
 import { accountLimits, accountPaths, accountRoles, resetPasswordFields, resetRequestFields, signInFields, signUpFields } from "../shared/account-forms.ts";
 import { Button, Card, Input } from "./ui.tsx";
-import { AdminListing, AdminListings, createDraft, loadAdminListing, loadAdminListings } from "./admin-listings.tsx";
+import { AdminListing, AdminListings, configureTimeZone, createDraft, loadAdminListing, loadAdminListings } from "./admin-listings.tsx";
 import { ListingRouteError, loadPublicListing, loadPublicListings, PublicListing, PublicListings } from "./public-listings.tsx";
 import {
   BookingConfirmation, BookingRouteError, bookingReturnPath, Checkout, confirmBooking,
@@ -165,7 +165,7 @@ export const router = createBrowserRouter([{
     } },
     { path: "admin", loader: loadAdmin, errorElement: <ListingRouteError />, children: [
       { index: true, loader: loadAdminListings, action: createDraft, element: <AdminListings /> },
-      { path: "listings/:id", loader: loadAdminListing, element: <AdminListing /> },
+      { path: "listings/:id", loader: loadAdminListing, action: configureTimeZone, element: <AdminListing /> },
     ] },
     { path: "*", element: <Card title="Page not found"><Link className={linkClass} to="/sign-in">Back to Stay</Link></Card> },
   ],

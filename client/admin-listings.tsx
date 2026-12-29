@@ -8,6 +8,7 @@ import {
   maxPhotoBytes, maxRoomTypes, photosPerListing, photoTypes, saveListingDraft,
 } from "../shared/listings.ts";
 import type { ListingDetail, MapPin } from "../shared/listings.ts";
+import { defaultHotelTimeZone, hotelTimeZone } from "../shared/stay-dates.ts";
 import { apiErrorMessage, jsonRequest, apiRequest } from "./api.ts";
 import { Button, Input } from "./ui.tsx";
 
@@ -32,6 +33,18 @@ export async function createDraft({ request }: ActionFunctionArgs) {
     const response = await apiRequest(adminApi, jsonRequest("POST", input.data));
     const draft = z.object({ id: z.uuid() }).parse(await response.json());
     return redirect(`/admin/listings/${draft.id}`);
+  } catch (error) {
+    return { error: await apiErrorMessage(error) };
+  }
+}
+
+export async function configureTimeZone({ params, request }: ActionFunctionArgs) {
+  const input = hotelTimeZone.safeParse((await request.formData()).get("timeZone"));
+  if (!input.success) return { error: input.error.issues[0].message };
+  const id = encodeURIComponent(params.id ?? "");
+  try {
+    await apiRequest(`${adminApi}/${id}/time-zone`, jsonRequest("PATCH", { timeZone: input.data }));
+    return redirect(`/admin/listings/${id}`);
   } catch (error) {
     return { error: await apiErrorMessage(error) };
   }
@@ -117,7 +130,7 @@ function DraftEditor({ listing }: { listing: ListingDetail }) {
   const [name, setName] = useState(listing.name);
   const [city, setCity] = useState(listing.city);
   const [address, setAddress] = useState(listing.address);
-  const [timeZone, setTimeZone] = useState(listing.timeZone);
+  const [timeZone, setTimeZone] = useState(listing.timeZone ?? defaultHotelTimeZone);
   const [latitude, setLatitude] = useState(listing.pin?.latitude.toString() ?? "");
   const [longitude, setLongitude] = useState(listing.pin?.longitude.toString() ?? "");
   const [selectedAmenities, setAmenities] = useState(listing.amenities);
@@ -264,10 +277,18 @@ function DraftEditor({ listing }: { listing: ListingDetail }) {
 
 export function AdminListing() {
   const listing = useLoaderData<typeof loadAdminListing>();
+  const timeZoneResult = useActionData<typeof configureTimeZone>();
+  const submitting = useNavigation().state === "submitting";
   if (listing.status === "draft") return <DraftEditor key={listing.id} listing={listing} />;
   return <section className={`${panel} w-full max-w-lg`}>
     <Link className={`${link} text-sm`} to="/admin">All listings</Link>
     <h1 className="my-4 text-3xl font-semibold tracking-tight">{listing.name}</h1>
     <Link className={link} to={`/hotels/${listing.id}`}>View published listing</Link>
+    {listing.timeZone === null && <Form method="post" className="mt-5 grid gap-4">
+      <p className="text-sm text-stone-600">Set this hotel’s time zone to open it for bookings.</p>
+      <Input id="published-time-zone" name="timeZone" label="Hotel time zone" placeholder="Asia/Kolkata" required maxLength={80} />
+      {timeZoneResult?.error && <p role="alert" className="text-sm text-red-800">{timeZoneResult.error}</p>}
+      <Button type="submit" disabled={submitting}>Save time zone</Button>
+    </Form>}
   </section>;
 }

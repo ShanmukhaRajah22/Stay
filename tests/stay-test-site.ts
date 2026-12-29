@@ -12,7 +12,9 @@ export const testPhoto = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aSakAAAAASUVORK5CYII=", "base64",
 );
 
-export async function startBookingTestSite(databaseUrl: string, clientDirectory?: string) {
+export const bookingTestClock = () => new Date("2030-01-06T11:30:00Z");
+
+export async function startStayTestSite(databaseUrl: string, options: { clientDirectory?: string; now?: () => Date } = {}) {
   const { db, pool } = connectDatabase(databaseUrl);
   const server = createServer();
   const inbox = new Map<string, string>();
@@ -38,8 +40,7 @@ export async function startBookingTestSite(databaseUrl: string, clientDirectory?
     assert.ok(address && typeof address !== "string");
     origin = `http://127.0.0.1:${address.port}`;
     server.on("request", createApp({
-      db, origin, clientDirectory, authSecret: "stay-booking-tests-use-a-local-secret-only",
-      now: () => new Date("2030-01-06T11:30:00Z"),
+      db, origin, ...options, authSecret: "stay-tests-use-a-local-secret-only",
       sendEmail: async (email) => { inbox.set(email.to, email.link); },
       checkAuthLimit: async () => ({ success: true, reset: Date.now() }),
       listingImages: {
@@ -47,7 +48,7 @@ export async function startBookingTestSite(databaseUrl: string, clientDirectory?
           const assetId = randomUUID();
           return { assetId, url: `https://res.cloudinary.com/stay-demo/image/upload/${assetId}.png` };
         },
-        preview: ({ url }) => url,
+        preview: ({ assetId }) => `https://api.cloudinary.com/v1_1/stay-demo/image/download?public_id=${assetId}`,
         remove: async () => {},
       },
     }));

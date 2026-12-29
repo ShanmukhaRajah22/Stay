@@ -2,8 +2,7 @@ import { useState } from "react";
 import { Form, isRouteErrorResponse, Link, redirect, useActionData, useLoaderData, useNavigation, useRouteError } from "react-router-dom";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router-dom";
 import { z } from "zod";
-import { bookingView, checkoutRoom, createBooking, stayDates } from "../shared/bookings.ts";
-import { stayNights } from "../shared/stay-dates.ts";
+import { bookingView, checkoutRoom, createBooking, stayDates, stayPrice } from "../shared/bookings.ts";
 import { apiErrorMessage, apiRequest, jsonRequest } from "./api.ts";
 import { formatInr, formatStayDate } from "./stay-format.ts";
 import { Button, Card, Input } from "./ui.tsx";
@@ -70,7 +69,7 @@ function CheckoutForm({ room }: { room: z.infer<typeof checkoutRoom> }) {
   const result = useActionData<typeof confirmBooking>();
   const pending = useNavigation().state !== "idle";
   const dates = stayDates.safeParse({ checkIn, checkOut });
-  const nights = dates.success && checkOut > checkIn ? stayNights(checkIn, checkOut) : 0;
+  const price = dates.success ? stayPrice(checkIn, checkOut, room.nightlyRatePaise) : null;
 
   return <Card title="Reserve a room">
     <Link className={`${linkClass} text-sm`} to={`/hotels/${room.hotelId}`}>{room.hotelName}</Link>
@@ -86,12 +85,12 @@ function CheckoutForm({ room }: { room: z.infer<typeof checkoutRoom> }) {
       <Input id="party-size" label="Party size" name="partySize" type="number" min={1} max={room.maxPartySize} defaultValue={1} required />
       <dl className="grid gap-2 border-y border-stone-200 py-4 text-sm" aria-live="polite">
         <div className="flex justify-between gap-4"><dt>Nightly rate</dt><dd>{formatInr(room.nightlyRatePaise)}</dd></div>
-        <div className="flex justify-between gap-4 font-semibold"><dt>{nights > 0 ? `Total · ${nights} ${nights === 1 ? "night" : "nights"}` : "Total"}</dt>
-          <dd>{nights > 0 ? formatInr(nights * room.nightlyRatePaise) : "Select dates"}</dd>
+        <div className="flex justify-between gap-4 font-semibold"><dt>{price ? `Total · ${price.nights} ${price.nights === 1 ? "night" : "nights"}` : "Total"}</dt>
+          <dd>{price ? formatInr(price.totalPaise) : "Select dates"}</dd>
         </div>
       </dl>
       <p className="text-sm text-stone-600">Dates are local to the hotel. Pay the hotel separately.</p>
-      <Button type="submit" disabled={pending || nights < 1}>{pending ? "Confirming…" : "Confirm booking"}</Button>
+      <Button type="submit" disabled={pending || !price}>{pending ? "Confirming…" : "Confirm booking"}</Button>
     </Form>
   </Card>;
 }

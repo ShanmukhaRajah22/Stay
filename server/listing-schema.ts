@@ -10,7 +10,7 @@ export const hotelListing = pgTable("hotel_listing", {
   status: listingStatus("status").notNull().default("draft"),
   city: text("city").notNull().default(""),
   address: text("address").notNull().default(""),
-  timeZone: text("time_zone").notNull().default(defaultHotelTimeZone),
+  timeZone: text("time_zone").default(defaultHotelTimeZone),
   latitude: doublePrecision("latitude"),
   longitude: doublePrecision("longitude"),
   amenities: text("amenities").array().$type<SaveListingDraft["amenities"]>().notNull().default([]),

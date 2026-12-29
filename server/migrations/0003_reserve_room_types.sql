@@ -16,7 +16,8 @@ CREATE TABLE "booking" (
 	CONSTRAINT "booking_nightly_rate_positive" CHECK ("booking"."nightly_rate_paise" > 0)
 );
 --> statement-breakpoint
-ALTER TABLE "hotel_listing" ADD COLUMN "time_zone" text DEFAULT 'Asia/Kolkata' NOT NULL;--> statement-breakpoint
+ALTER TABLE "hotel_listing" ADD COLUMN "time_zone" text;--> statement-breakpoint
+ALTER TABLE "hotel_listing" ALTER COLUMN "time_zone" SET DEFAULT 'Asia/Kolkata';--> statement-breakpoint
 ALTER TABLE "booking" ADD CONSTRAINT "booking_guest_id_user_id_fk" FOREIGN KEY ("guest_id") REFERENCES "public"."user"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "booking" ADD CONSTRAINT "booking_room_type_id_room_type_id_fk" FOREIGN KEY ("room_type_id") REFERENCES "public"."room_type"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "booking_room_nights_idx" ON "booking" USING btree ("room_type_id","check_in","check_out");

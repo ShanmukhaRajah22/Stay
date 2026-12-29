@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from "drizzle-orm";
+import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { Router, json, raw } from "express";
 import type { ErrorRequestHandler } from "express";
 import { z } from "zod";
@@ -6,6 +6,7 @@ import {
   createListingDraft, maxPhotoBytes, maxRoomTypes, minRoomCapacity, minRoomTypes, photoTypes, photosPerListing, saveListingDraft,
 } from "../shared/listings.ts";
 import type { ListingDetail } from "../shared/listings.ts";
+import { hotelTimeZone } from "../shared/stay-dates.ts";
 import type { Database } from "./database.ts";
 import { isListingImage } from "./listing-images.ts";
 import type { ListingImages } from "./listing-images.ts";
@@ -221,12 +222,22 @@ export function adminListings(db: Database, origin: string, images?: ListingImag
     response.status(204).end();
   });
 
+  router.patch("/:id/time-zone", parseJson, async (request, response) => {
+    const id = validId(request.params.id);
+    const { timeZone } = readInput(z.strictObject({ timeZone: hotelTimeZone }), request.body);
+    const [saved] = await db.update(hotelListing).set({ timeZone }).where(and(eq(hotelListing.id, id),
+      eq(hotelListing.status, "published"), isNull(hotelListing.timeZone))).returning({ id: hotelListing.id });
+    if (!saved) throw new ListingError(409, "This Hotel Listing does not need a time zone set here.");
+    response.status(204).end();
+  });
+
   router.post("/:id/publish", async (request, response) => {
     const id = validId(request.params.id);
     await withDraft(db, id, async (tx, draft) => {
       if (!draft.address || draft.latitude === null || draft.longitude === null) {
         throw new ListingError(422, "Enter the address and set a map pin before publishing.");
       }
+      if (!draft.timeZone) throw new ListingError(422, "Set the hotel time zone before publishing.");
       const photos = await tx.select({ id: listingPhoto.id }).from(listingPhoto).where(eq(listingPhoto.listingId, id));
       if (photos.length !== photosPerListing) throw new ListingError(422, "Add exactly three photos before publishing.");
       const rooms = await tx.select({ capacity: roomType.capacity }).from(roomType).where(eq(roomType.listingId, id));

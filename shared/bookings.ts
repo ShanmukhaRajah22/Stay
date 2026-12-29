@@ -1,28 +1,34 @@
 import { z } from "zod";
 import { maxNightlyRatePaise } from "./listings.ts";
+import { stayNights } from "./stay-dates.ts";
 
 export const stayDates = z.object({
   checkIn: z.iso.date({ error: "Choose a valid check-in date." }),
   checkOut: z.iso.date({ error: "Choose a valid check-out date." }),
+}).refine(({ checkIn, checkOut }) => checkOut > checkIn, {
+  path: ["checkOut"], message: "Check-out must be after check-in.",
 });
 
-export const createBooking = stayDates.extend({
+export const createBooking = stayDates.safeExtend({
   checkoutId: z.uuid(),
   roomTypeId: z.uuid(),
   partySize: z.number().int().min(1, "Choose at least one guest.").max(2_147_483_647),
   expectedNightlyRatePaise: z.number().int().min(1).max(maxNightlyRatePaise),
-}).strict().refine(({ checkIn, checkOut }) => checkOut > checkIn, {
-  path: ["checkOut"], message: "Check-out must be after check-in.",
-});
+}).strict();
 
 export const checkoutRoom = z.object({
   hotelId: z.uuid(), hotelName: z.string(), roomTypeId: z.uuid(), roomTypeName: z.string(),
   maxPartySize: z.number(), nightlyRatePaise: z.number(), timeZone: z.string(), today: z.iso.date(),
 });
 
-export const bookingView = stayDates.extend({
+export const bookingView = stayDates.safeExtend({
   id: z.uuid(), hotelName: z.string(), roomTypeName: z.string(), partySize: z.number(),
   nightlyRatePaise: z.number(), nights: z.number(), totalPaise: z.number(), status: z.literal("confirmed"),
 });
 
 export type BookingInput = z.infer<typeof createBooking>;
+
+export function stayPrice(checkIn: string, checkOut: string, nightlyRatePaise: number) {
+  const nights = stayNights(checkIn, checkOut);
+  return { nights, totalPaise: nights * nightlyRatePaise };
+}

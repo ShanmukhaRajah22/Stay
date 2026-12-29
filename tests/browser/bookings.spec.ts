@@ -2,12 +2,12 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
-import { startBookingTestSite, testPhoto } from "../booking-test-site.ts";
+import { bookingTestClock, startStayTestSite, testPhoto } from "../stay-test-site.ts";
 
 test("a Guest discovers a hotel, signs in, and confirms a room", async ({ page }) => {
   const databaseUrl = process.env.TEST_DATABASE_URL;
   assert.ok(databaseUrl, "Set TEST_DATABASE_URL to a separate PostgreSQL test database.");
-  const site = await startBookingTestSite(databaseUrl, resolve("client/dist"));
+  const site = await startStayTestSite(databaseUrl, { clientDirectory: resolve("client/dist"), now: bookingTestClock });
   try {
     const name = `Mandovi Browser Stay ${randomUUID().slice(0, 8)}`;
     const admin = await site.signIn(true);

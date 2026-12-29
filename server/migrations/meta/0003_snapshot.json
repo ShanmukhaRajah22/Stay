@@ -337,7 +337,7 @@
           "name": "time_zone",
           "type": "text",
           "primaryKey": false,
-          "notNull": true,
+          "notNull": false,
           "default": "'Asia/Kolkata'"
         },
         "latitude": {

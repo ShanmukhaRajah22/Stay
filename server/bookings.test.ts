@@ -1,17 +1,17 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { after, before, test } from "node:test";
-import { startBookingTestSite } from "../tests/booking-test-site.ts";
+import { bookingTestClock, startStayTestSite } from "../tests/stay-test-site.ts";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 assert.ok(databaseUrl, "Set TEST_DATABASE_URL to a separate PostgreSQL test database.");
-let site: Awaited<ReturnType<typeof startBookingTestSite>>;
+let site: Awaited<ReturnType<typeof startStayTestSite>>;
 let adminCookie: string;
 let firstGuest: string;
 let secondGuest: string;
 
 before(async () => {
-  site = await startBookingTestSite(databaseUrl);
+  site = await startStayTestSite(databaseUrl, { now: bookingTestClock });
   adminCookie = await site.signIn(true);
   firstGuest = await site.signIn();
   secondGuest = await site.signIn();

@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { defaultHotelTimeZone, hotelTimeZone } from "./stay-dates.ts";
+import { hotelTimeZone } from "./stay-dates.ts";
 
 export const listingName = z.string().trim().min(1, "Enter the hotel name.").max(120);
 export const createListingDraft = z.object({ name: listingName }).strict();
@@ -46,7 +46,7 @@ export const listingPhotoView = z.object({
   url: z.union([z.url({ protocol: /^https$/ }), z.string().startsWith("/api/admin/listings/")]),
 });
 export const listingDetail = listingSummary.omit({ coverUrl: true }).extend({
-  timeZone: hotelTimeZone.default(defaultHotelTimeZone),
+  timeZone: hotelTimeZone.nullable(),
   pin: mapPin.nullable(), amenities: amenityList, photos: z.array(listingPhotoView), roomTypes: z.array(roomTypeFields.extend({ id: z.uuid() })),
 });
 

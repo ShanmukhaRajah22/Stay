@@ -2,9 +2,9 @@ import { and, desc, eq, gt, lt } from "drizzle-orm";
 import { Router, json } from "express";
 import type { ErrorRequestHandler, Request, Response } from "express";
 import { z } from "zod";
-import { createBooking } from "../shared/bookings.ts";
+import { createBooking, stayPrice } from "../shared/bookings.ts";
 import type { BookingInput } from "../shared/bookings.ts";
-import { hotelCalendarDate, stayNights } from "../shared/stay-dates.ts";
+import { hotelCalendarDate } from "../shared/stay-dates.ts";
 import type { Database } from "./database.ts";
 import { hotelListing, roomType } from "./listing-schema.ts";
 import { booking } from "./schema.ts";
@@ -32,15 +32,15 @@ async function findBookableRoom(db: BookingReader, id: string) {
   }).from(roomType).innerJoin(hotelListing, eq(roomType.listingId, hotelListing.id))
     .where(and(eq(roomType.id, id), eq(hotelListing.status, "published")));
   if (!room) throw new BookingError(404, "This Room Type is not available to book.");
-  return room;
+  if (!room.timeZone) throw new BookingError(409, "This hotel needs to set its time zone before it can accept bookings.");
+  return { ...room, timeZone: room.timeZone };
 }
 
 function confirmedBooking(row: BookingRow) {
   const { id, hotelName, roomTypeName, checkIn, checkOut, partySize, nightlyRatePaise } = row;
-  const nights = stayNights(checkIn, checkOut);
   return {
     id, hotelName, roomTypeName, checkIn, checkOut, partySize, nightlyRatePaise,
-    nights, totalPaise: nightlyRatePaise * nights, status: "confirmed" as const,
+    ...stayPrice(checkIn, checkOut, nightlyRatePaise), status: "confirmed" as const,
   };
 }
 
