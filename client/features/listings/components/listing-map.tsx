@@ -4,7 +4,7 @@ import markerImageRetina from "leaflet/dist/images/marker-icon-2x.png";
 import markerShadow from "leaflet/dist/images/marker-shadow.png";
 import "leaflet/dist/leaflet.css";
 import { useEffect, useRef } from "react";
-import type { MapPin } from "../shared/listings.ts";
+import type { MapPin } from "../../../../shared/listings.ts";
 
 const pinIcon = L.icon({
   iconUrl: markerImage, iconRetinaUrl: markerImageRetina, shadowUrl: markerShadow,

@@ -38,10 +38,10 @@ To cancel, open the Booking from **My bookings** and choose **Cancel booking** b
 
 ## Project layout and checks
 
-- `client/` has the React Router screens and Tailwind styles.
+- `client/app/` connects the React Router routes and app layout. Screens, data loading, and feature components live in `client/features/` under Accounts, Listings, and Bookings. Use `client/components/ui/` for shared UI and `client/lib/` for shared browser helpers such as requests and formatting.
 - `server/app.ts` connects the Express features in `server/features/`. Follow a request from `*.routes.ts` to its `*.controller.ts`, then to the service for business rules and the repository for database queries. For example, booking availability and the Room Type lock are in the Bookings feature. Accounts uses Better Auth for its authentication rules.
 - `server/db/` has the PostgreSQL connection and Drizzle schemas. SQL migrations are in `server/migrations/`, and the HTTP tests run against PostgreSQL.
-- `shared/` has the Zod schemas reused by the account forms and the server.
+- `shared/` has validation schemas and rules used by both the client and server.
 - `npm test` runs the `*.test.ts` files against `TEST_DATABASE_URL`. The tests apply migrations, create test accounts, and control email delivery.
 - `npm run test:browser` builds the client and runs the Playwright tests in `tests/browser/*.spec.ts` with the same test database. Install Chromium once with `npx playwright install chromium`, or set `STAY_BROWSER_CHANNEL=chrome` to use an installed Google Chrome.
 - `npm run typecheck` checks the client, server, and tests. `npm run build` also builds the client.

@@ -1,0 +1,53 @@
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { resolve } from "node:path";
+import { expect, test } from "@playwright/test";
+import { startStayTestSite, testPhoto } from "../stay-test-site.ts";
+
+test("a Site Admin saves a draft, then publishes it from the listing editor", async ({ page }) => {
+  const databaseUrl = process.env.TEST_DATABASE_URL;
+  assert.ok(databaseUrl, "Set TEST_DATABASE_URL to a separate PostgreSQL test database.");
+  const site = await startStayTestSite(databaseUrl, { clientDirectory: resolve("client/dist") });
+  try {
+    const adminCookie = await site.signIn(true);
+    const separator = adminCookie.indexOf("=");
+    assert.ok(separator > 0);
+    await page.context().addCookies([{ name: adminCookie.slice(0, separator), value: adminCookie.slice(separator + 1), url: site.origin }]);
+    await page.route(/^https:\/\/(?:res\.cloudinary\.com|api\.cloudinary\.com|tile\.openstreetmap\.org)\//, (route) =>
+      route.fulfill({ contentType: "image/png", body: testPhoto }));
+
+    const hotel = `Editor Stay ${randomUUID().slice(0, 8)}`;
+    await page.goto(`${site.origin}/admin`);
+    await page.getByLabel("New hotel name").fill(hotel);
+    await page.getByRole("button", { name: "Create draft" }).click();
+    await expect(page.getByRole("heading", { name: "Edit Hotel Listing" })).toBeVisible();
+
+    await page.getByLabel("Address", { exact: true }).fill("12 Bay Road");
+    await page.getByLabel("Latitude").fill("15.49");
+    await page.getByLabel("Longitude").fill("73.82");
+    await page.getByLabel("Wi-Fi").check();
+    await page.getByRole("button", { name: "Add Room Type" }).click();
+    await page.getByRole("button", { name: "Add Room Type" }).click();
+    for (const [index, roomName] of ["Standard", "Suite"].entries()) {
+      const room = page.getByRole("group", { name: `Room Type ${index + 1}`, exact: true });
+      await room.getByLabel("Room Type name").fill(roomName);
+      await room.getByLabel("Nightly rate (₹)").fill("3750");
+    }
+    await page.getByLabel("Upload photos").setInputFiles([1, 2, 3].map((number) => ({
+      name: `hotel-${number}.png`, mimeType: "image/png", buffer: testPhoto,
+    })));
+    await expect(page.getByRole("heading", { name: "Photos (3 of 3)" })).toBeVisible();
+
+    await page.getByRole("button", { name: "Save draft" }).click();
+    await expect(page.getByText("Draft saved.")).toBeVisible();
+    await page.reload();
+    await expect(page.getByLabel("Address", { exact: true })).toHaveValue("12 Bay Road");
+    await page.getByRole("button", { name: "Publish listing" }).click();
+
+    await expect(page.getByRole("heading", { name: hotel })).toBeVisible();
+    await expect(page.getByRole("img", { name: `${hotel}, photo 1` })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Reserve Standard" })).toBeVisible();
+  } finally {
+    await site.close();
+  }
+});
