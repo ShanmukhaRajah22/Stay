@@ -7,7 +7,7 @@ import {
 } from "../shared/listings.ts";
 import type { ListingDetail } from "../shared/listings.ts";
 import { hotelTimeZone } from "../shared/stay-dates.ts";
-import type { Database } from "./database.ts";
+import type { Database, DatabaseTransaction } from "./database.ts";
 import { isListingImage } from "./listing-images.ts";
 import type { ListingImages } from "./listing-images.ts";
 import { hotelListing, listingPhoto, roomType } from "./listing-schema.ts";
@@ -16,7 +16,6 @@ const listingId = z.uuid();
 const photoMime = z.enum(photoTypes);
 const parseJson = json({ limit: "32kb" });
 const parsePhoto = raw({ type: [...photoTypes], limit: maxPhotoBytes, inflate: false });
-type Transaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type ListingAudience = "guest" | "site-admin";
 
 class ListingError extends Error {
@@ -89,7 +88,7 @@ function assertDraft(listing: typeof hotelListing.$inferSelect | undefined) {
 }
 
 // A listing lock keeps edits, photo changes, and publication from racing each other.
-function withDraft<Result>(db: Database, id: string, change: (tx: Transaction, draft: typeof hotelListing.$inferSelect) => Promise<Result>) {
+function withDraft<Result>(db: Database, id: string, change: (tx: DatabaseTransaction, draft: typeof hotelListing.$inferSelect) => Promise<Result>) {
   return db.transaction(async (tx) => {
     const [listing] = await tx.select().from(hotelListing).where(eq(hotelListing.id, id)).for("update");
     return change(tx, assertDraft(listing));

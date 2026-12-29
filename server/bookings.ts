@@ -5,13 +5,12 @@ import { z } from "zod";
 import { createBooking, stayPrice } from "../shared/bookings.ts";
 import type { BookingInput } from "../shared/bookings.ts";
 import { hotelCalendarDate } from "../shared/stay-dates.ts";
-import type { Database } from "./database.ts";
+import type { Database, DatabaseTransaction } from "./database.ts";
 import { hotelListing, roomType } from "./listing-schema.ts";
 import { booking } from "./schema.ts";
 
 type BookingRow = typeof booking.$inferSelect;
 type BookingReader = Pick<Database, "select">;
-type BookingTransaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type RequireAccount = (request: Request, response: Response) => Promise<{ id: string } | undefined>;
 type BookingDates = Pick<BookingInput, "checkIn" | "checkOut">;
 const idSchema = z.uuid();
@@ -39,9 +38,10 @@ async function findBookableRoom(db: BookingReader, id: string) {
 
 function bookingSummary(row: BookingRow) {
   const { id, hotelName, roomTypeName, checkIn, checkOut, partySize, nightlyRatePaise } = row;
+  const status = row.cancelledAt ? "cancelled" : "confirmed";
   return {
     id, hotelName, roomTypeName, checkIn, checkOut, partySize, nightlyRatePaise,
-    ...stayPrice(checkIn, checkOut, nightlyRatePaise), status: row.cancelledAt ? "cancelled" as const : "confirmed" as const,
+    ...stayPrice(checkIn, checkOut, nightlyRatePaise), status,
   };
 }
 
@@ -54,11 +54,11 @@ async function findOwnedBooking(db: BookingReader, guestId: string, id: string) 
   return owned;
 }
 
-function canCancelBooking(row: BookingRow, timeZone: string | null, now: Date) {
-  return !row.cancelledAt && timeZone !== null && hotelCalendarDate(now, timeZone) < row.checkIn;
+function isBeforeCheckIn(checkIn: string, timeZone: string | null, now: Date) {
+  return timeZone !== null && hotelCalendarDate(now, timeZone) < checkIn;
 }
 
-async function lockRoomType(tx: BookingTransaction, id: string) {
+async function lockRoomType(tx: DatabaseTransaction, id: string) {
   await tx.select({ id: roomType.id }).from(roomType).where(eq(roomType.id, id)).for("update");
 }
 
@@ -68,12 +68,11 @@ async function cancelBooking(db: Database, guestId: string, id: string, now: () 
     await lockRoomType(tx, owned.row.roomTypeId);
     // The lock may have waited for another request to cancel this Booking.
     const { row, timeZone } = await findOwnedBooking(tx, guestId, id);
-    if (row.cancelledAt) return row;
-
     const cancelledAt = now();
-    if (!canCancelBooking(row, timeZone, cancelledAt)) {
+    if (!isBeforeCheckIn(row.checkIn, timeZone, cancelledAt)) {
       throw new BookingError(409, "You can only cancel before the hotel's check-in date.");
     }
+    if (row.cancelledAt) return row;
     const [cancelled] = await tx.update(booking).set({ cancelledAt }).where(eq(booking.id, id)).returning();
     return cancelled;
   }, { isolationLevel: "read committed" });
@@ -196,7 +195,8 @@ export function bookingRoutes(db: Database, origin: string, requireAccount: Requ
     const account = await requireAccount(request, response);
     if (!account) return;
     const { row, timeZone } = await findOwnedBooking(db, account.id, validId(request.params.id));
-    response.json({ ...bookingSummary(row), canCancel: canCancelBooking(row, timeZone, now()) });
+    const canCancel = !row.cancelledAt && isBeforeCheckIn(row.checkIn, timeZone, now());
+    response.json({ ...bookingSummary(row), canCancel });
   });
 
   const handleError: ErrorRequestHandler = (error: unknown, _request, response, next) => {

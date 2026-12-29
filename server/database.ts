@@ -9,3 +9,4 @@ export function connectDatabase(connectionString: string) {
 }
 
 export type Database = ReturnType<typeof connectDatabase>["db"];
+export type DatabaseTransaction = Parameters<Parameters<Database["transaction"]>[0]>[0];

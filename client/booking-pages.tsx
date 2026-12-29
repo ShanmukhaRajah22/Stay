@@ -39,6 +39,11 @@ async function requireBookingSession(path: string, request: Request, options?: R
   }
 }
 
+async function bookingActionError(error: unknown) {
+  if (error instanceof Response && error.status === 302) throw error;
+  return { error: await apiErrorMessage(error) };
+}
+
 export async function loadCheckout({ params, request }: LoaderFunctionArgs) {
   const response = await requireBookingSession(`${bookingsApi}/checkout/${encodeURIComponent(params.roomTypeId ?? "")}`, request);
   return checkoutRoom.parse(await response.json());
@@ -57,8 +62,7 @@ export async function confirmBooking({ params, request }: ActionFunctionArgs) {
     const created = bookingView.parse(await response.json());
     return redirect(`/bookings/${created.id}`);
   } catch (error) {
-    if (error instanceof Response && error.status === 302) throw error;
-    return { error: await apiErrorMessage(error) };
+    return bookingActionError(error);
   }
 }
 
@@ -115,8 +119,7 @@ export async function cancelBooking({ params, request }: ActionFunctionArgs) {
     await requireBookingSession(`${bookingsApi}/${id}/cancel`, request, { method: "POST" });
     return redirect(`/bookings/${id}`);
   } catch (error) {
-    if (error instanceof Response && error.status === 302) throw error;
-    return { error: await apiErrorMessage(error) };
+    return bookingActionError(error);
   }
 }
 
