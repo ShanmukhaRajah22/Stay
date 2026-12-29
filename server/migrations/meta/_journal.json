@@ -29,6 +29,13 @@
       "when": 1798542793416,
       "tag": "0003_reserve_room_types",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1798557984424,
+      "tag": "0004_cancel_bookings",
+      "breakpoints": true
     }
   ]
 }

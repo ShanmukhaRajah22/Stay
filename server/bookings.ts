@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, lt } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, lt } from "drizzle-orm";
 import { Router, json } from "express";
 import type { ErrorRequestHandler, Request, Response } from "express";
 import { z } from "zod";
@@ -11,6 +11,7 @@ import { booking } from "./schema.ts";
 
 type BookingRow = typeof booking.$inferSelect;
 type BookingReader = Pick<Database, "select">;
+type BookingTransaction = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type RequireAccount = (request: Request, response: Response) => Promise<{ id: string } | undefined>;
 type BookingDates = Pick<BookingInput, "checkIn" | "checkOut">;
 const idSchema = z.uuid();
@@ -36,12 +37,46 @@ async function findBookableRoom(db: BookingReader, id: string) {
   return { ...room, timeZone: room.timeZone };
 }
 
-function confirmedBooking(row: BookingRow) {
+function bookingSummary(row: BookingRow) {
   const { id, hotelName, roomTypeName, checkIn, checkOut, partySize, nightlyRatePaise } = row;
   return {
     id, hotelName, roomTypeName, checkIn, checkOut, partySize, nightlyRatePaise,
-    ...stayPrice(checkIn, checkOut, nightlyRatePaise), status: "confirmed" as const,
+    ...stayPrice(checkIn, checkOut, nightlyRatePaise), status: row.cancelledAt ? "cancelled" as const : "confirmed" as const,
   };
+}
+
+async function findOwnedBooking(db: BookingReader, guestId: string, id: string) {
+  const [owned] = await db.select({ row: booking, timeZone: hotelListing.timeZone }).from(booking)
+    .innerJoin(roomType, eq(booking.roomTypeId, roomType.id))
+    .innerJoin(hotelListing, eq(roomType.listingId, hotelListing.id))
+    .where(and(eq(booking.id, id), eq(booking.guestId, guestId)));
+  if (!owned) throw new BookingError(404, "Booking not found.");
+  return owned;
+}
+
+function canCancelBooking(row: BookingRow, timeZone: string | null, now: Date) {
+  return !row.cancelledAt && timeZone !== null && hotelCalendarDate(now, timeZone) < row.checkIn;
+}
+
+async function lockRoomType(tx: BookingTransaction, id: string) {
+  await tx.select({ id: roomType.id }).from(roomType).where(eq(roomType.id, id)).for("update");
+}
+
+async function cancelBooking(db: Database, guestId: string, id: string, now: () => Date) {
+  return db.transaction(async (tx) => {
+    const owned = await findOwnedBooking(tx, guestId, id);
+    await lockRoomType(tx, owned.row.roomTypeId);
+    // The lock may have waited for another request to cancel this Booking.
+    const { row, timeZone } = await findOwnedBooking(tx, guestId, id);
+    if (row.cancelledAt) return row;
+
+    const cancelledAt = now();
+    if (!canCancelBooking(row, timeZone, cancelledAt)) {
+      throw new BookingError(409, "You can only cancel before the hotel's check-in date.");
+    }
+    const [cancelled] = await tx.update(booking).set({ cancelledAt }).where(eq(booking.id, id)).returning();
+    return cancelled;
+  }, { isolationLevel: "read committed" });
 }
 
 async function findCheckout(db: BookingReader, guestId: string, input: BookingInput) {
@@ -77,7 +112,7 @@ function hasRoomOnEveryNight(dates: BookingDates, stays: BookingDates[], capacit
 async function reserveRoom(db: Database, guestId: string, input: BookingInput, now: () => Date) {
   return db.transaction(async (tx) => {
     // A separate availability query after this lock sees the previous transaction's Booking.
-    await tx.select({ id: roomType.id }).from(roomType).where(eq(roomType.id, input.roomTypeId)).for("update");
+    await lockRoomType(tx, input.roomTypeId);
     const previous = await findCheckout(tx, guestId, input);
     if (previous) return { row: previous, created: false };
 
@@ -93,7 +128,8 @@ async function reserveRoom(db: Database, guestId: string, input: BookingInput, n
     }
 
     const overlapping = await tx.select({ checkIn: booking.checkIn, checkOut: booking.checkOut }).from(booking)
-      .where(and(eq(booking.roomTypeId, input.roomTypeId), lt(booking.checkIn, input.checkOut), gt(booking.checkOut, input.checkIn)));
+      .where(and(eq(booking.roomTypeId, input.roomTypeId), isNull(booking.cancelledAt),
+        lt(booking.checkIn, input.checkOut), gt(booking.checkOut, input.checkIn)));
     if (!hasRoomOnEveryNight(input, overlapping, room.capacity)) {
       throw new BookingError(409, "This Room Type is sold out for at least one of those nights. Try different dates or another room.");
     }
@@ -117,6 +153,10 @@ function validId(value: string) {
   return value;
 }
 
+function requireSameOrigin(request: Request, origin: string) {
+  if (request.get("Origin") !== origin) throw new BookingError(403, "This request must come from Stay.");
+}
+
 export function bookingRoutes(db: Database, origin: string, requireAccount: RequireAccount, now: () => Date) {
   const router = Router();
   router.get("/checkout/:roomTypeId", async (request, response) => {
@@ -128,12 +168,20 @@ export function bookingRoutes(db: Database, origin: string, requireAccount: Requ
   router.post("/", json({ limit: "8kb" }), async (request, response) => {
     const account = await requireAccount(request, response);
     if (!account) return;
-    if (request.get("Origin") !== origin) throw new BookingError(403, "This request must come from Stay.");
+    requireSameOrigin(request, origin);
     const input = createBooking.safeParse(request.body);
     if (!input.success) throw new BookingError(422, input.error.issues[0].message);
 
     const result = await reserveRoom(db, account.id, input.data, now);
-    response.status(result.created ? 201 : 200).json(confirmedBooking(result.row));
+    response.status(result.created ? 201 : 200).json(bookingSummary(result.row));
+  });
+
+  router.post("/:id/cancel", async (request, response) => {
+    const account = await requireAccount(request, response);
+    if (!account) return;
+    requireSameOrigin(request, origin);
+    const row = await cancelBooking(db, account.id, validId(request.params.id), now);
+    response.json(bookingSummary(row));
   });
 
   router.get("/", async (request, response) => {
@@ -141,16 +189,14 @@ export function bookingRoutes(db: Database, origin: string, requireAccount: Requ
     if (!account) return;
     const rows = await db.select().from(booking).where(eq(booking.guestId, account.id))
       .orderBy(desc(booking.createdAt), desc(booking.id));
-    response.json(rows.map(confirmedBooking));
+    response.json(rows.map(bookingSummary));
   });
 
   router.get("/:id", async (request, response) => {
     const account = await requireAccount(request, response);
     if (!account) return;
-    const id = validId(request.params.id);
-    const [row] = await db.select().from(booking).where(and(eq(booking.id, id), eq(booking.guestId, account.id)));
-    if (!row) throw new BookingError(404, "Booking not found.");
-    response.json(confirmedBooking(row));
+    const { row, timeZone } = await findOwnedBooking(db, account.id, validId(request.params.id));
+    response.json({ ...bookingSummary(row), canCancel: canCancelBooking(row, timeZone, now()) });
   });
 
   const handleError: ErrorRequestHandler = (error: unknown, _request, response, next) => {

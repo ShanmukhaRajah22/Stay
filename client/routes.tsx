@@ -6,7 +6,7 @@ import { Button, Card, Input } from "./ui.tsx";
 import { AdminListing, AdminListings, configureTimeZone, createDraft, loadAdminListing, loadAdminListings } from "./admin-listings.tsx";
 import { ListingRouteError, loadPublicListing, loadPublicListings, PublicListing, PublicListings } from "./public-listings.tsx";
 import {
-  BookingConfirmation, BookingRouteError, bookingReturnPath, Checkout, confirmBooking,
+  BookingDetails, BookingRouteError, bookingReturnPath, cancelBooking, Checkout, confirmBooking,
   loadBooking, loadBookings, loadCheckout, MyBookings,
 } from "./booking-pages.tsx";
 
@@ -154,7 +154,7 @@ export const router = createBrowserRouter([{
     { path: "hotels/:id", loader: loadPublicListing, element: <PublicListing />, errorElement: <ListingRouteError /> },
     { path: "book/:roomTypeId", loader: loadCheckout, action: confirmBooking, element: <Checkout />, errorElement: <BookingRouteError /> },
     { path: "bookings", loader: loadBookings, element: <MyBookings />, errorElement: <BookingRouteError /> },
-    { path: "bookings/:id", loader: loadBooking, element: <BookingConfirmation />, errorElement: <BookingRouteError /> },
+    { path: "bookings/:id", loader: loadBooking, action: cancelBooking, element: <BookingDetails />, errorElement: <BookingRouteError /> },
     { path: "sign-in", element: <AccountForm kind="signIn" />, action: accountAction("signIn") },
     { path: "sign-up", element: <AccountForm kind="signUp" />, action: accountAction("signUp") },
     { path: "forgot-password", element: <AccountForm kind="forgot" />, action: accountAction("forgot") },

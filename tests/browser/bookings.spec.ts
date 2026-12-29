@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { bookingTestClock, startStayTestSite, testPhoto } from "../stay-test-site.ts";
 
-test("a Guest discovers a hotel, signs in, and confirms a room", async ({ page }) => {
+test("a Guest discovers a hotel, signs in, reserves a room, and cancels it", async ({ page }) => {
   const databaseUrl = process.env.TEST_DATABASE_URL;
   assert.ok(databaseUrl, "Set TEST_DATABASE_URL to a separate PostgreSQL test database.");
   const site = await startStayTestSite(databaseUrl, { clientDirectory: resolve("client/dist"), now: bookingTestClock });
@@ -36,7 +36,13 @@ test("a Guest discovers a hotel, signs in, and confirms a room", async ({ page }
     await expect(page.getByText("₹7,501", { exact: true })).toBeVisible();
     await page.getByRole("link", { name: "My bookings" }).click();
     await expect(page.getByRole("heading", { name: "My bookings" })).toBeVisible();
-    await expect(page.getByRole("link", { name: new RegExp(name) })).toBeVisible();
+    const historyEntry = page.getByRole("link", { name: new RegExp(name) });
+    await expect(historyEntry).toBeVisible();
+    await historyEntry.click();
+    await page.getByRole("button", { name: "Cancel booking" }).click();
+    await expect(page.getByRole("heading", { name: "Booking cancelled" })).toBeVisible();
+    await page.getByRole("link", { name: "My bookings" }).click();
+    await expect(historyEntry.getByText("Cancelled", { exact: true })).toBeVisible();
   } finally {
     await site.close();
   }

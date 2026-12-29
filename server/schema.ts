@@ -66,6 +66,7 @@ export const booking = pgTable("booking", {
   checkOut: date("check_out").notNull(),
   partySize: integer("party_size").notNull(),
   nightlyRatePaise: integer("nightly_rate_paise").notNull(),
+  cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [
   unique("booking_guest_checkout_unique").on(table.guestId, table.checkoutId),

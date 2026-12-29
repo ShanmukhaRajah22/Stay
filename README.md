@@ -34,6 +34,8 @@ The map uses Leaflet and OpenStreetMap tiles for the demo. The Hotel Listing tes
 
 On a published Hotel Listing, choose **Reserve room** beside a Room Type. Sign in, choose check-in and check-out dates and a Party Size, and review the total before confirming. Reservations count nights through the day before check-out and follow the hotel time zone set in the listing editor. New drafts start with `Asia/Kolkata`. For hotels published before time zones were added, open the listing as a Site Admin and set its zone to enable bookings. The confirmation is available under **Account → My bookings**. Payment is arranged separately with the hotel.
 
+To cancel, open the Booking from **My bookings** and choose **Cancel booking** before the hotel's local check-in date. The cancelled Booking stays in your history, and its nights become available again.
+
 ## Project layout and checks
 
 - `client/` has the React Router screens and Tailwind styles.

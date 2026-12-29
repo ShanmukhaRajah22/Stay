@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Form, isRouteErrorResponse, Link, redirect, useActionData, useLoaderData, useNavigation, useRouteError } from "react-router-dom";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router-dom";
 import { z } from "zod";
-import { bookingView, checkoutRoom, createBooking, stayDates, stayPrice } from "../shared/bookings.ts";
+import { bookingDetail, bookingView, checkoutRoom, createBooking, stayDates, stayPrice } from "../shared/bookings.ts";
 import { apiErrorMessage, apiRequest, jsonRequest } from "./api.ts";
 import { formatInr, formatStayDate } from "./stay-format.ts";
 import { Button, Card, Input } from "./ui.tsx";
@@ -106,7 +106,18 @@ export async function loadBookings({ request }: LoaderFunctionArgs) {
 
 export async function loadBooking({ params, request }: LoaderFunctionArgs) {
   const response = await requireBookingSession(`${bookingsApi}/${encodeURIComponent(params.id ?? "")}`, request);
-  return bookingView.parse(await response.json());
+  return bookingDetail.parse(await response.json());
+}
+
+export async function cancelBooking({ params, request }: ActionFunctionArgs) {
+  const id = encodeURIComponent(params.id ?? "");
+  try {
+    await requireBookingSession(`${bookingsApi}/${id}/cancel`, request, { method: "POST" });
+    return redirect(`/bookings/${id}`);
+  } catch (error) {
+    if (error instanceof Response && error.status === 302) throw error;
+    return { error: await apiErrorMessage(error) };
+  }
 }
 
 export function MyBookings() {
@@ -119,6 +130,7 @@ export function MyBookings() {
           <div>
             <h2 className="font-semibold">{item.hotelName}</h2>
             <p className="text-sm text-stone-600">{item.roomTypeName} · {formatStayDate(item.checkIn)} – {formatStayDate(item.checkOut)}</p>
+            {item.status === "cancelled" && <p className="mt-1 text-sm font-medium text-stone-600">Cancelled</p>}
           </div>
           <span className="font-medium text-brand">{formatInr(item.totalPaise)}</span>
         </Link>
@@ -127,18 +139,28 @@ export function MyBookings() {
   </section>;
 }
 
-export function BookingConfirmation() {
+export function BookingDetails() {
   const booking = useLoaderData<typeof loadBooking>();
-  return <Card title="Booking confirmed">
+  const result = useActionData<typeof cancelBooking>();
+  const pending = useNavigation().state !== "idle";
+  const cancelled = booking.status === "cancelled";
+  return <Card title={cancelled ? "Booking cancelled" : "Booking confirmed"}>
     <p className="text-lg font-semibold">{booking.hotelName}</p>
     <p className="mb-5 text-stone-600">{booking.roomTypeName} · {booking.partySize} {booking.partySize === 1 ? "guest" : "guests"}</p>
     <dl className="mb-6 grid gap-3 border-y border-stone-200 py-4 text-sm">
       <div className="flex justify-between gap-4"><dt>Check-in</dt><dd>{formatStayDate(booking.checkIn)}</dd></div>
       <div className="flex justify-between gap-4"><dt>Check-out</dt><dd>{formatStayDate(booking.checkOut)}</dd></div>
       <div className="flex justify-between gap-4"><dt>Nightly rate</dt><dd>{formatInr(booking.nightlyRatePaise)}</dd></div>
-      <div className="flex justify-between gap-4 font-semibold"><dt>Total · {booking.nights} {booking.nights === 1 ? "night" : "nights"}</dt><dd>{formatInr(booking.totalPaise)}</dd></div>
+      <div className="flex justify-between gap-4 font-semibold"><dt>{cancelled ? "Original total" : "Total"} · {booking.nights} {booking.nights === 1 ? "night" : "nights"}</dt><dd>{formatInr(booking.totalPaise)}</dd></div>
     </dl>
-    <p className="mb-5 text-sm text-stone-600">Pay the hotel separately.</p>
+    {!cancelled && <p className="mb-5 text-sm text-stone-600">Pay the hotel separately.</p>}
+    {result?.error && <p role="alert" className="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-900">{result.error}</p>}
+    {booking.canCancel && <Form method="post" className="mb-5 grid gap-2">
+      <p className="text-sm text-stone-600">You can cancel until the day before check-in at the hotel.</p>
+      <button type="submit" disabled={pending} className="min-h-11 w-fit rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-50 disabled:opacity-65">
+        {pending ? "Cancelling…" : "Cancel booking"}
+      </button>
+    </Form>}
     <Link to="/bookings" className={linkClass}>My bookings</Link>
   </Card>;
 }

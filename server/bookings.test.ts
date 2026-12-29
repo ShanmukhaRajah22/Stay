@@ -9,9 +9,10 @@ let site: Awaited<ReturnType<typeof startStayTestSite>>;
 let adminCookie: string;
 let firstGuest: string;
 let secondGuest: string;
+let currentTime = bookingTestClock();
 
 before(async () => {
-  site = await startStayTestSite(databaseUrl, { now: bookingTestClock });
+  site = await startStayTestSite(databaseUrl, { now: () => currentTime });
   adminCookie = await site.signIn(true);
   firstGuest = await site.signIn();
   secondGuest = await site.signIn();
@@ -46,7 +47,7 @@ test("a Guest confirms one room at the displayed price and only they can see it"
   assert.equal(detail.status, 200);
   assert.deepEqual(await detail.json(), {
     id, hotelName: "Mandovi Rooms", roomTypeName: "Standard", checkIn: "2030-01-12", checkOut: "2030-01-14",
-    partySize: 2, nightlyRatePaise: 375050, nights: 2, totalPaise: 750100, status: "confirmed",
+    partySize: 2, nightlyRatePaise: 375050, nights: 2, totalPaise: 750100, status: "confirmed", canCancel: true,
   });
   assert.equal((await site.api(`/api/bookings/${id}`, "GET", secondGuest)).status, 404);
   const own: { id: string }[] = await (await site.api("/api/bookings", "GET", firstGuest)).json();
@@ -121,4 +122,68 @@ test("retrying the same checkout returns the same Booking instead of reserving a
   const [first, replay] = await Promise.all(responses.map((response) => response.json()));
   assert.equal(first.id, replay.id);
   assert.equal((await site.api("/api/bookings", "POST", firstGuest, { ...input, partySize: 1 })).status, 409);
+});
+
+test("only the owner can cancel a Booking, and its nights become available again", async () => {
+  const { roomTypeId } = await site.publishHotel(adminCookie);
+  const input = reservation(roomTypeId);
+  const first = await site.api("/api/bookings", "POST", firstGuest, input);
+  assert.equal(first.status, 201);
+  const { id }: { id: string } = await first.json();
+  for (let index = 0; index < 9; index++) {
+    assert.equal((await site.api("/api/bookings", "POST", firstGuest, reservation(roomTypeId))).status, 201);
+  }
+
+  const cancelPath = `/api/bookings/${id}/cancel`;
+  assert.equal((await site.api(cancelPath, "POST")).status, 401);
+  assert.equal((await site.api(cancelPath, "POST", secondGuest)).status, 404);
+  assert.equal((await site.api("/api/bookings", "POST", secondGuest, reservation(roomTypeId))).status, 409);
+
+  const cancelled = await site.api(cancelPath, "POST", firstGuest);
+  assert.equal(cancelled.status, 200);
+  assert.equal((await cancelled.json()).status, "cancelled");
+  const detail = await site.api(`/api/bookings/${id}`, "GET", firstGuest);
+  assert.equal(detail.status, 200);
+  assert.equal((await detail.json()).canCancel, false);
+  const history: { id: string; status: string; totalPaise: number }[] = await (await site.api("/api/bookings", "GET", firstGuest)).json();
+  const record = history.find((item) => item.id === id);
+  assert.equal(record?.status, "cancelled");
+  assert.equal(record?.totalPaise, 750100);
+
+  assert.equal((await site.api(cancelPath, "POST", firstGuest)).status, 200);
+  const replay = await site.api("/api/bookings", "POST", firstGuest, input);
+  assert.equal(replay.status, 200);
+  const replayed: { id: string; status: string } = await replay.json();
+  assert.equal(replayed.id, id);
+  assert.equal(replayed.status, "cancelled");
+  const replacements = await Promise.all([
+    site.api("/api/bookings", "POST", secondGuest, reservation(roomTypeId)),
+    site.api("/api/bookings", "POST", secondGuest, reservation(roomTypeId)),
+  ]);
+  assert.deepEqual(replacements.map(({ status }) => status).sort(), [201, 409]);
+});
+
+test("cancellation closes at midnight on the hotel's check-in date", async () => {
+  const { roomTypeId } = await site.publishHotel(adminCookie, "Pacific/Kiritimati");
+  currentTime = new Date("2030-01-06T09:59:59Z");
+  try {
+    const arrive = { checkIn: "2030-01-07", checkOut: "2030-01-09" };
+    const newBooking = await site.api("/api/bookings", "POST", firstGuest, reservation(roomTypeId, arrive));
+    assert.equal(newBooking.status, 201);
+    const { id }: { id: string } = await newBooking.json();
+    const path = `/api/bookings/${id}`;
+    assert.equal((await (await site.api(path, "GET", firstGuest)).json()).canCancel, true);
+
+    for (const instant of ["2030-01-06T10:00:00Z", "2030-01-07T10:00:00Z"]) {
+      currentTime = new Date(instant);
+      const response = await site.api(`${path}/cancel`, "POST", firstGuest);
+      assert.equal(response.status, 409);
+      assert.match((await response.json()).message, /before the hotel.*check-in date/i);
+      const booking = await (await site.api(path, "GET", firstGuest)).json();
+      assert.equal(booking.status, "confirmed");
+      assert.equal(booking.canCancel, false);
+    }
+  } finally {
+    currentTime = bookingTestClock();
+  }
 });
