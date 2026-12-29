@@ -1,5 +1,6 @@
 import { boolean, check, index, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
+import { accountRoles } from "../shared/account-forms.ts";
 
 // Better Auth uses these four tables for password accounts and database sessions.
 export const user = pgTable("user", {
@@ -8,7 +9,7 @@ export const user = pgTable("user", {
   email: text("email").notNull().unique(),
   emailVerified: boolean("email_verified").notNull().default(false),
   image: text("image"),
-  role: text("role", { enum: ["guest", "site-admin"] }).notNull().default("guest"),
+  role: text("role", { enum: accountRoles }).notNull().default("guest"),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 }, (table) => [check("user_role_check", sql`${table.role} in ('guest', 'site-admin')`)]);

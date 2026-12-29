@@ -2,8 +2,9 @@ import express from "express";
 import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import helmet from "helmet";
 import { resolve } from "node:path";
+import { accountPaths } from "../shared/account-forms.ts";
 import { createAuth } from "./auth.ts";
-import type { ErrorRequestHandler } from "express";
+import type { ErrorRequestHandler, Request, Response } from "express";
 
 type AppOptions = Parameters<typeof createAuth>[0] & {
   checkAuthLimit: (key: string) => Promise<{ success: boolean; reset: number }>;
@@ -14,17 +15,14 @@ type AppOptions = Parameters<typeof createAuth>[0] & {
 export function createApp(options: AppOptions) {
   const app = express();
   const auth = createAuth(options);
+  const handleAuth = toNodeHandler(auth);
   app.disable("x-powered-by");
   app.set("trust proxy", options.trustProxyHops ?? false);
   app.use(helmet({ strictTransportSecurity: options.origin.startsWith("https:") ? undefined : false }));
 
-  app.post([
-    "/api/auth/sign-in/email",
-    "/api/auth/sign-up/email",
-    "/api/auth/request-password-reset",
-    "/api/auth/reset-password",
-    "/api/auth/send-verification-email",
-  ], async (request, response, next) => {
+  const rateLimitedPaths = [...Object.values(accountPaths), "/send-verification-email"].map((path) => `/api/auth${path}`);
+  // Register and limit the same account routes before Better Auth reads their bodies.
+  app.post(rateLimitedPaths, async (request, response, next) => {
     try {
       const limit = await options.checkAuthLimit(request.ip ?? "unknown");
       if (!limit.success) {
@@ -37,30 +35,30 @@ export function createApp(options: AppOptions) {
       console.error("The account rate limiter is unavailable.");
       response.status(503).json({ message: "Accounts are temporarily unavailable. Please try again shortly." });
     }
-  });
+  }, handleAuth);
+  app.post("/api/auth/sign-out", handleAuth);
+  app.get(["/api/auth/verify-email", "/api/auth/reset-password/:token"], handleAuth);
 
-  // Better Auth reads its own request body and must be mounted before JSON middleware.
-  app.all("/api/auth/*splat", toNodeHandler(auth));
-
-  app.get("/api/session", async (request, response) => {
+  async function requireAccount(request: Request, response: Response) {
     response.set("Cache-Control", "no-store");
     const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
     if (!session) {
       response.status(401).json({ message: "Sign in to continue." });
-      return;
     }
-    const { name, email, role } = session.user;
+    return session?.user;
+  }
+
+  app.get("/api/session", async (request, response) => {
+    const account = await requireAccount(request, response);
+    if (!account) return;
+    const { name, email, role } = account;
     response.json({ name, email, role });
   });
 
   app.get("/api/admin/access", async (request, response) => {
-    response.set("Cache-Control", "no-store");
-    const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
-    if (!session) {
-      response.status(401).json({ message: "Sign in to continue." });
-      return;
-    }
-    if (session.user.role !== "site-admin") {
+    const account = await requireAccount(request, response);
+    if (!account) return;
+    if (account.role !== "site-admin") {
       response.status(403).json({ message: "Site Admin access is required." });
       return;
     }

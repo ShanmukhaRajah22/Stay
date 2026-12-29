@@ -2,7 +2,7 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import type { ZodType } from "zod";
-import { resetPasswordFields, resetRequestFields, signInFields, signUpFields } from "../shared/account-forms.ts";
+import { accountLimits, accountPaths, accountRoles, resetPasswordFields, resetRequestFields, signInFields, signUpFields } from "../shared/account-forms.ts";
 import type { Database } from "./database.ts";
 import * as schema from "./schema.ts";
 
@@ -17,10 +17,10 @@ type AuthOptions = {
 };
 
 const authForms = new Map<string, ZodType>([
-  ["/sign-up/email", signUpFields],
-  ["/sign-in/email", signInFields],
-  ["/request-password-reset", resetRequestFields],
-  ["/reset-password", resetPasswordFields],
+  [accountPaths.signUp, signUpFields],
+  [accountPaths.signIn, signInFields],
+  [accountPaths.forgot, resetRequestFields],
+  [accountPaths.reset, resetPasswordFields],
 ]);
 
 export function createAuth({ db, origin, authSecret, sendEmail, localAuthLimits = false }: AuthOptions) {
@@ -36,14 +36,15 @@ export function createAuth({ db, origin, authSecret, sendEmail, localAuthLimits 
     database: drizzleAdapter(db, { provider: "pg", schema, transaction: true }),
     user: {
       additionalFields: {
-        role: { type: ["guest", "site-admin"], required: false, defaultValue: "guest", input: false },
+        role: { type: [...accountRoles], required: false, defaultValue: "guest", input: false },
       },
     },
     emailAndPassword: {
       enabled: true,
       requireEmailVerification: true,
       autoSignIn: false,
-      minPasswordLength: 12,
+      minPasswordLength: accountLimits.minPassword,
+      maxPasswordLength: accountLimits.maxPassword,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) => {
         deliverAccountEmail({ to: user.email, subject: "Reset your Stay password", link: url });
@@ -67,5 +68,7 @@ export function createAuth({ db, origin, authSecret, sendEmail, localAuthLimits 
       }),
     },
     logger: { disabled: true },
+    // Unexpected library errors reach Express, which logs and returns a safe message.
+    onAPIError: { throw: true },
   });
 }

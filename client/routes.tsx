@@ -1,14 +1,14 @@
 import { createBrowserRouter, Form, Link, Outlet, redirect, useActionData, useLoaderData, useNavigation, useSearchParams } from "react-router-dom";
 import type { ActionFunctionArgs } from "react-router-dom";
 import { z } from "zod";
-import { resetPasswordFields, resetRequestFields, signInFields, signUpFields } from "../shared/account-forms.ts";
+import { accountLimits, accountPaths, accountRoles, resetPasswordFields, resetRequestFields, signInFields, signUpFields } from "../shared/account-forms.ts";
 import { Button, Card, Input } from "./ui.tsx";
 
 const forms = {
-  signIn: { title: "Sign in", submit: "Sign in", pending: "Signing in…", schema: signInFields, path: "/sign-in/email" },
-  signUp: { title: "Create your account", submit: "Create account", pending: "Creating account…", schema: signUpFields, path: "/sign-up/email" },
-  forgot: { title: "Forgot your password?", submit: "Send reset link", pending: "Sending link…", schema: resetRequestFields, path: "/request-password-reset" },
-  reset: { title: "Choose a new password", submit: "Reset password", pending: "Resetting password…", schema: resetPasswordFields, path: "/reset-password" },
+  signIn: { title: "Sign in", submit: "Sign in", pending: "Signing in…", schema: signInFields },
+  signUp: { title: "Create your account", submit: "Create account", pending: "Creating account…", schema: signUpFields },
+  forgot: { title: "Forgot your password?", submit: "Send reset link", pending: "Sending link…", schema: resetRequestFields },
+  reset: { title: "Choose a new password", submit: "Reset password", pending: "Resetting password…", schema: resetPasswordFields },
 };
 type FormKind = keyof typeof forms;
 type FormResult = { error?: string; notice?: string };
@@ -30,10 +30,10 @@ function accountAction(kind: FormKind) {
 
     const data = {
       ...result.data,
-      ...(kind === "signUp" ? { callbackURL: "/sign-in?verified=1" } : {}),
+      ...(kind === "signUp" || kind === "signIn" ? { callbackURL: "/sign-in?verified=1" } : {}),
       ...(kind === "forgot" ? { redirectTo: "/reset-password" } : {}),
     };
-    const response = await sendAccountRequest(form.path, data).catch(() => undefined);
+    const response = await sendAccountRequest(accountPaths[kind], data).catch(() => undefined);
     if (!response || response.status >= 500) return { error: "Stay is temporarily unavailable. Please try again shortly." };
     if (response.status === 429) return { error: "Too many attempts. Please try again shortly." };
     if (!response.ok) {
@@ -68,13 +68,13 @@ function AccountForm({ kind }: { kind: FormKind }) {
         <p className="text-sm">This reset link is invalid or expired. <Link className={linkClass} to="/forgot-password">Request a new link</Link>.</p>
       ) : !result?.notice && (
         <Form method="post" className="grid gap-5">
-          {kind === "signUp" && <Input id="name" label="Name" name="name" autoComplete="name" maxLength={100} required />}
-          {kind !== "reset" && <Input id="email" label="Email" name="email" type="email" autoComplete="email" maxLength={254} required />}
+          {kind === "signUp" && <Input id="name" label="Name" name="name" autoComplete="name" maxLength={accountLimits.name} required />}
+          {kind !== "reset" && <Input id="email" label="Email" name="email" type="email" autoComplete="email" maxLength={accountLimits.email} required />}
           {kind === "reset" && <input type="hidden" name="token" value={token ?? ""} />}
           {kind !== "forgot" && (
-            <Input id="password" label={kind === "reset" ? "New password" : "Password"} name={kind === "reset" ? "newPassword" : "password"} type="password" autoComplete={kind === "signIn" ? "current-password" : "new-password"} minLength={kind === "signIn" ? undefined : 12} maxLength={128} required />
+            <Input id="password" label={kind === "reset" ? "New password" : "Password"} name={kind === "reset" ? "newPassword" : "password"} type="password" autoComplete={kind === "signIn" ? "current-password" : "new-password"} minLength={kind === "signIn" ? undefined : accountLimits.minPassword} maxLength={accountLimits.maxPassword} required />
           )}
-          {(kind === "signUp" || kind === "reset") && <p className="-mt-3 text-sm text-stone-600">Use at least 12 characters.</p>}
+          {(kind === "signUp" || kind === "reset") && <p className="-mt-3 text-sm text-stone-600">Use at least {accountLimits.minPassword} characters.</p>}
           {kind === "signIn" && <Link className={`${linkClass} justify-self-end text-sm`} to="/forgot-password">Forgot your password?</Link>}
           <Button type="submit" disabled={sending}>{sending ? form.pending : form.submit}</Button>
         </Form>
@@ -86,7 +86,7 @@ function AccountForm({ kind }: { kind: FormKind }) {
   );
 }
 
-const accountSchema = z.object({ name: z.string(), email: z.string(), role: z.enum(["guest", "site-admin"]) });
+const accountSchema = z.object({ name: z.string(), email: z.string(), role: z.enum(accountRoles) });
 
 async function loadAccount() {
   const response = await fetch("/api/session");

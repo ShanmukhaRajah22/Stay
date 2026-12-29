@@ -132,7 +132,7 @@ test("a verified Guest needs a private grant before accessing Site Admin feature
   const adminAccess = () => fetch(`${origin}/api/admin/access`, { headers: { Cookie: cookie } });
 
   assert.equal((await adminAccess()).status, 403);
-  await post("/api/auth/update-user", { role: "site-admin" }, cookie);
+  assert.equal((await post("/api/auth/update-user", { role: "site-admin" }, cookie)).status, 404);
   assert.equal((await adminAccess()).status, 403);
 
   await promisify(execFile)(process.execPath, ["server/grant-admin.ts", credentials.email], {
