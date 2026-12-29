@@ -1,0 +1,37 @@
+import { Router, json, raw } from "express";
+import { maxPhotoBytes, photoTypes } from "../../../shared/listings.ts";
+import { requireSameOrigin } from "../../http/request.ts";
+import { handleListingError } from "./listing.controller.ts";
+import type { createListingController } from "./listing.controller.ts";
+
+type ListingController = ReturnType<typeof createListingController>;
+
+const parseJson = json({ limit: "32kb" });
+const parsePhoto = raw({ type: [...photoTypes], limit: maxPhotoBytes, inflate: false });
+
+export function adminListingRoutes(controller: ListingController, origin: string) {
+  const router = Router();
+  router.use((request, _response, next) => {
+    if (request.method !== "GET" && request.method !== "HEAD") requireSameOrigin(request, origin);
+    next();
+  });
+  router.get("/", controller.list("site-admin"));
+  router.post("/", parseJson, controller.createDraft);
+  router.get("/:id", controller.detail("site-admin"));
+  router.put("/:id", parseJson, controller.saveDraft);
+  router.post("/:id/photos", parsePhoto, controller.uploadPhoto);
+  router.get("/:id/photos/:photoId/preview", controller.previewPhoto);
+  router.delete("/:id/photos/:photoId", controller.removePhoto);
+  router.patch("/:id/time-zone", parseJson, controller.configureTimeZone);
+  router.post("/:id/publish", controller.publish);
+  router.use(handleListingError);
+  return router;
+}
+
+export function publicListingRoutes(controller: ListingController) {
+  const router = Router();
+  router.get("/", controller.list("guest"));
+  router.get("/:id", controller.detail("guest"));
+  router.use(handleListingError);
+  return router;
+}

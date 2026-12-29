@@ -2,9 +2,9 @@ import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import type { ZodType } from "zod";
-import { accountLimits, accountPaths, accountRoles, resetPasswordFields, resetRequestFields, signInFields, signUpFields } from "../shared/account-forms.ts";
-import type { Database } from "./database.ts";
-import * as schema from "./schema.ts";
+import { accountLimits, accountPaths, accountRoles, resetPasswordFields, resetRequestFields, signInFields, signUpFields } from "../../../shared/account-forms.ts";
+import type { Database } from "../../db/database.ts";
+import * as schema from "../../db/schema.ts";
 
 export type AccountEmail = { to: string; subject: string; link: string };
 

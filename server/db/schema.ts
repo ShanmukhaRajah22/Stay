@@ -1,6 +1,6 @@
 import { boolean, check, date, index, integer, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
-import { accountRoles } from "../shared/account-forms.ts";
+import { accountRoles } from "../../shared/account-forms.ts";
 import { roomType } from "./listing-schema.ts";
 export { hotelListing, listingPhoto, listingStatus, roomType } from "./listing-schema.ts";
 

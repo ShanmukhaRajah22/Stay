@@ -6,7 +6,7 @@ import { createServer } from "node:http";
 import { promisify } from "node:util";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { createApp } from "../server/app.ts";
-import { connectDatabase } from "../server/database.ts";
+import { connectDatabase } from "../server/db/database.ts";
 
 export const testPhoto = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aSakAAAAASUVORK5CYII=", "base64",

@@ -1,5 +1,5 @@
 import { migrate } from "drizzle-orm/node-postgres/migrator";
-import { connectDatabase } from "./database.ts";
+import { connectDatabase } from "./db/database.ts";
 import { readDatabaseUrl } from "./env.ts";
 
 const { db, pool } = connectDatabase(readDatabaseUrl());

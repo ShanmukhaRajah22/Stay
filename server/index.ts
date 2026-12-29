@@ -2,10 +2,10 @@ import { resolve } from "node:path";
 import { Ratelimit } from "@upstash/ratelimit";
 import { Redis } from "@upstash/redis";
 import { createApp } from "./app.ts";
-import { connectDatabase } from "./database.ts";
-import { createEmailSender } from "./email.ts";
+import { connectDatabase } from "./db/database.ts";
+import { createEmailSender } from "./features/accounts/email.ts";
 import { readAppEnvironment } from "./env.ts";
-import { cloudinaryListingImages } from "./listing-images.ts";
+import { cloudinaryListingImages } from "./features/listings/listing-images.ts";
 
 const env = readAppEnvironment();
 const { db, pool } = connectDatabase(env.DATABASE_URL);

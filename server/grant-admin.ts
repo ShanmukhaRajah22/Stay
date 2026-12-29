@@ -1,8 +1,7 @@
-import { and, eq } from "drizzle-orm";
 import { accountEmail } from "../shared/account-forms.ts";
-import { connectDatabase } from "./database.ts";
+import { connectDatabase } from "./db/database.ts";
 import { readDatabaseUrl } from "./env.ts";
-import { user } from "./schema.ts";
+import { grantSiteAdmin } from "./features/accounts/account.repository.ts";
 
 const email = accountEmail.safeParse(process.argv[2]?.trim().toLowerCase());
 if (!email.success || process.argv.length !== 3) {
@@ -12,11 +11,7 @@ if (!email.success || process.argv.length !== 3) {
 
 const { db, pool } = connectDatabase(readDatabaseUrl());
 try {
-  const updated = await db.update(user)
-    .set({ role: "site-admin", updatedAt: new Date() })
-    .where(and(eq(user.email, email.data), eq(user.emailVerified, true)))
-    .returning({ id: user.id });
-  if (updated.length === 0) {
+  if (!await grantSiteAdmin(db, email.data)) {
     console.error("A verified account with that email is required.");
     process.exitCode = 1;
   } else {

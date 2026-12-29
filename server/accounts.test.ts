@@ -7,7 +7,7 @@ import { after, before, test } from "node:test";
 import { promisify } from "node:util";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { createApp } from "./app.ts";
-import { connectDatabase } from "./database.ts";
+import { connectDatabase } from "./db/database.ts";
 
 const databaseUrl = process.env.TEST_DATABASE_URL;
 assert.ok(databaseUrl, "Set TEST_DATABASE_URL to a separate PostgreSQL test database.");

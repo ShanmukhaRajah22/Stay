@@ -1,6 +1,6 @@
 import { v2 as cloudinary } from "cloudinary";
 import { extname } from "node:path";
-import type { photoTypes } from "../shared/listings.ts";
+import type { photoTypes } from "../../../shared/listings.ts";
 
 export type ListingImages = {
   upload: (body: Buffer) => Promise<{ assetId: string; url: string }>;
