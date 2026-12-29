@@ -22,6 +22,9 @@ export function readAppEnvironment() {
     EMAIL_FROM: z.string().min(1).optional(),
     UPSTASH_REDIS_REST_URL: z.url().optional(),
     UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
+    CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),
+    CLOUDINARY_API_KEY: z.string().min(1).optional(),
+    CLOUDINARY_API_SECRET: z.string().min(1).optional(),
   }).parse(process.env);
 
   if ((production || env.RESEND_API_KEY || env.EMAIL_FROM) && (!env.RESEND_API_KEY || !env.EMAIL_FROM)) {
@@ -30,6 +33,10 @@ export function readAppEnvironment() {
   if ((production || env.UPSTASH_REDIS_REST_URL || env.UPSTASH_REDIS_REST_TOKEN)
     && (!env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN)) {
     throw new Error("Set both UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN to enable distributed limits.");
+  }
+  const cloudinary = [env.CLOUDINARY_CLOUD_NAME, env.CLOUDINARY_API_KEY, env.CLOUDINARY_API_SECRET];
+  if (cloudinary.some(Boolean) && !cloudinary.every(Boolean)) {
+    throw new Error("Set all three Cloudinary variables to enable listing photos.");
   }
   return env;
 }

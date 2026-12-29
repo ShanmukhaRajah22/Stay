@@ -1,6 +1,7 @@
 import { boolean, check, index, pgTable, text, timestamp, unique } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { accountRoles } from "../shared/account-forms.ts";
+export { hotelListing, listingPhoto, listingStatus, roomType } from "./listing-schema.ts";
 
 // Better Auth uses these four tables for password accounts and database sessions.
 export const user = pgTable("user", {

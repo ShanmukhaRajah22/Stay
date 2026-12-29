@@ -4,12 +4,15 @@ import helmet from "helmet";
 import { resolve } from "node:path";
 import { accountPaths } from "../shared/account-forms.ts";
 import { createAuth } from "./auth.ts";
-import type { ErrorRequestHandler, Request, Response } from "express";
+import type { ErrorRequestHandler, Request, RequestHandler, Response } from "express";
+import { adminListings, publicListings } from "./listings.ts";
+import type { ListingImages } from "./listing-images.ts";
 
 type AppOptions = Parameters<typeof createAuth>[0] & {
   checkAuthLimit: (key: string) => Promise<{ success: boolean; reset: number }>;
   trustProxyHops?: number;
   clientDirectory?: string;
+  listingImages?: ListingImages;
 };
 
 export function createApp(options: AppOptions) {
@@ -18,7 +21,11 @@ export function createApp(options: AppOptions) {
   const handleAuth = toNodeHandler(auth);
   app.disable("x-powered-by");
   app.set("trust proxy", options.trustProxyHops ?? false);
-  app.use(helmet({ strictTransportSecurity: options.origin.startsWith("https:") ? undefined : false }));
+  app.use(helmet({
+    strictTransportSecurity: options.origin.startsWith("https:") ? undefined : false,
+    contentSecurityPolicy: { directives: { imgSrc: ["'self'", "data:", "https://res.cloudinary.com", "https://tile.openstreetmap.org"] } },
+    referrerPolicy: { policy: "strict-origin-when-cross-origin" },
+  }));
 
   const rateLimitedPaths = [...Object.values(accountPaths), "/send-verification-email"].map((path) => `/api/auth${path}`);
   // Register and limit the same account routes before Better Auth reads their bodies.
@@ -55,15 +62,19 @@ export function createApp(options: AppOptions) {
     response.json({ name, email, role });
   });
 
-  app.get("/api/admin/access", async (request, response) => {
+  const requireSiteAdmin: RequestHandler = async (request, response, next) => {
     const account = await requireAccount(request, response);
     if (!account) return;
     if (account.role !== "site-admin") {
       response.status(403).json({ message: "Site Admin access is required." });
       return;
     }
-    response.status(204).end();
-  });
+    next();
+  };
+
+  app.get("/api/admin/access", requireSiteAdmin, (_request, response) => response.status(204).end());
+  app.use("/api/admin/listings", requireSiteAdmin, adminListings(options.db, options.origin, options.listingImages));
+  app.use("/api/listings", publicListings(options.db));
 
   app.use("/api", (_request, response) => response.status(404).json({ message: "Page not found." }));
   if (options.clientDirectory) {
@@ -76,7 +87,7 @@ export function createApp(options: AppOptions) {
       next();
       return;
     }
-    console.error("An unexpected account request error occurred.");
+    console.error("An unexpected Stay request error occurred.");
     response.status(500).json({ message: "Something went wrong. Please try again shortly." });
   };
   app.use(handleError);

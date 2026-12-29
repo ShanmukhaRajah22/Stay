@@ -3,6 +3,8 @@ import type { ActionFunctionArgs } from "react-router-dom";
 import { z } from "zod";
 import { accountLimits, accountPaths, accountRoles, resetPasswordFields, resetRequestFields, signInFields, signUpFields } from "../shared/account-forms.ts";
 import { Button, Card, Input } from "./ui.tsx";
+import { AdminListing, AdminListings, createDraft, loadAdminListing, loadAdminListings } from "./admin-listings.tsx";
+import { ListingRouteError, loadPublicListing, loadPublicListings, PublicListing, PublicListings } from "./public-listings.tsx";
 
 const forms = {
   signIn: { title: "Sign in", submit: "Sign in", pending: "Signing in…", schema: signInFields },
@@ -121,7 +123,10 @@ function Account() {
 function Shell() {
   return (
     <div className="mx-auto flex min-h-screen max-w-6xl flex-col px-5 sm:px-8">
-      <header className="py-6"><Link to="/" className="inline-flex text-2xl font-bold tracking-tight text-brand">Stay</Link></header>
+      <header className="flex items-center justify-between gap-4 py-6">
+        <Link to="/" className="inline-flex text-2xl font-bold tracking-tight text-brand">Stay</Link>
+        <Link to="/account" className="text-sm font-medium text-brand hover:underline">Account</Link>
+      </header>
       <main className="flex flex-1 items-start justify-center pb-14 pt-10 sm:pt-16"><Outlet /></main>
     </div>
   );
@@ -131,7 +136,8 @@ export const router = createBrowserRouter([{
   element: <Shell />,
   errorElement: <main className="mx-auto mt-12 max-w-md px-5"><Card title="Something went wrong"><Link className={linkClass} to="/sign-in">Back to Stay</Link></Card></main>,
   children: [
-    { index: true, loader: () => redirect("/sign-in") },
+    { index: true, loader: loadPublicListings, element: <PublicListings />, errorElement: <ListingRouteError /> },
+    { path: "hotels/:id", loader: loadPublicListing, element: <PublicListing />, errorElement: <ListingRouteError /> },
     { path: "sign-in", element: <AccountForm kind="signIn" />, action: accountAction("signIn") },
     { path: "sign-up", element: <AccountForm kind="signUp" />, action: accountAction("signUp") },
     { path: "forgot-password", element: <AccountForm kind="forgot" />, action: accountAction("forgot") },
@@ -140,7 +146,10 @@ export const router = createBrowserRouter([{
       const response = await sendAccountRequest("/sign-out", {}).catch(() => undefined);
       return response?.ok ? redirect("/sign-in") : { error: "Could not sign out. Try again shortly." };
     } },
-    { path: "admin", loader: loadAdmin, element: <Card title="Site Admin"><Link className={linkClass} to="/account">Back to your account</Link></Card> },
+    { path: "admin", loader: loadAdmin, errorElement: <ListingRouteError />, children: [
+      { index: true, loader: loadAdminListings, action: createDraft, element: <AdminListings /> },
+      { path: "listings/:id", loader: loadAdminListing, element: <AdminListing /> },
+    ] },
     { path: "*", element: <Card title="Page not found"><Link className={linkClass} to="/sign-in">Back to Stay</Link></Card> },
   ],
 }]);

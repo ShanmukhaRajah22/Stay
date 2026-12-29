@@ -12,7 +12,7 @@
     "build": "npm run typecheck && vite build client --config vite.config.ts",
     "start": "node --env-file-if-exists=.env server/index.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --env-file-if-exists=.env --test server/*.test.ts",
+    "test": "node --env-file-if-exists=.env --test --test-concurrency=1 server/*.test.ts",
     "db:migrate": "node --env-file-if-exists=.env server/migrate.ts",
     "db:generate": "drizzle-kit generate",
     "admin:grant": "node --env-file-if-exists=.env server/grant-admin.ts"
@@ -21,9 +21,11 @@
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
     "better-auth": "^1.7.32",
+    "cloudinary": "^2.12.1",
     "drizzle-orm": "^0.45.4",
     "express": "^5.3.0",
     "helmet": "^9.0.0",
+    "leaflet": "^1.9.4",
     "pg": "^8.23.1",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -32,11 +34,14 @@
     "zod": "^4.6.7"
   },
   "overrides": {
-    "@esbuild-kit/core-utils": { "esbuild": "0.25.12" }
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.25.12"
+    }
   },
   "devDependencies": {
     "@tailwindcss/vite": "^4.3.5",
     "@types/express": "^5.0.6",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "^26.6.12",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",

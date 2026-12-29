@@ -5,6 +5,7 @@ import { createApp } from "./app.ts";
 import { connectDatabase } from "./database.ts";
 import { createEmailSender } from "./email.ts";
 import { readAppEnvironment } from "./env.ts";
+import { cloudinaryListingImages } from "./listing-images.ts";
 
 const env = readAppEnvironment();
 const { db, pool } = connectDatabase(env.DATABASE_URL);
@@ -22,6 +23,9 @@ const app = createApp({
   trustProxyHops: env.TRUST_PROXY_HOPS,
   clientDirectory: process.env.NODE_ENV === "production" ? resolve("client/dist") : undefined,
   sendEmail: createEmailSender(env.RESEND_API_KEY, env.EMAIL_FROM),
+  listingImages: env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET
+    ? cloudinaryListingImages(env.CLOUDINARY_CLOUD_NAME, env.CLOUDINARY_API_KEY, env.CLOUDINARY_API_SECRET)
+    : undefined,
   localAuthLimits: !limiter,
   checkAuthLimit: async (key) => {
     if (!limiter) return { success: true, reset: Date.now() };
