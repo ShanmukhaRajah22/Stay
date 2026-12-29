@@ -1,0 +1,35 @@
+import { z } from "zod";
+
+const databaseUrl = z.url().refine((value) => /^postgres(ql)?:\/\//.test(value), "Use a PostgreSQL URL.");
+
+export function readDatabaseUrl() {
+  return z.object({ DATABASE_URL: databaseUrl }).parse(process.env).DATABASE_URL;
+}
+
+export function readAppEnvironment() {
+  const production = process.env.NODE_ENV === "production";
+  const env = z.object({
+    DATABASE_URL: databaseUrl,
+    APP_ORIGIN: z.url().refine((value) => {
+      const url = new URL(value);
+      return url.origin === value && (url.protocol === "https:" || (!production && url.protocol === "http:"));
+    }, "Use the browser origin, with no trailing slash. Production requires HTTPS."),
+    BETTER_AUTH_SECRET: z.string().min(32),
+    PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+    HOST: z.string().default("127.0.0.1"),
+    TRUST_PROXY_HOPS: z.coerce.number().int().nonnegative().default(0),
+    RESEND_API_KEY: z.string().min(1).optional(),
+    EMAIL_FROM: z.string().min(1).optional(),
+    UPSTASH_REDIS_REST_URL: z.url().optional(),
+    UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
+  }).parse(process.env);
+
+  if ((production || env.RESEND_API_KEY || env.EMAIL_FROM) && (!env.RESEND_API_KEY || !env.EMAIL_FROM)) {
+    throw new Error("Set both RESEND_API_KEY and EMAIL_FROM to send real email.");
+  }
+  if ((production || env.UPSTASH_REDIS_REST_URL || env.UPSTASH_REDIS_REST_TOKEN)
+    && (!env.UPSTASH_REDIS_REST_URL || !env.UPSTASH_REDIS_REST_TOKEN)) {
+    throw new Error("Set both UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN to enable distributed limits.");
+  }
+  return env;
+}

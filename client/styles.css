@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --color-brand: #184f43;
+  --color-brand-dark: #123b32;
+  --color-sand: #f6f4ee;
+  --color-ink: #1c2824;
+  --font-sans: system-ui, sans-serif;
+}
+
+body {
+  @apply min-h-screen bg-sand text-ink antialiased;
+}
+
+a:focus-visible, button:focus-visible, input:focus-visible {
+  @apply outline-2 outline-offset-4 outline-brand;
+}
