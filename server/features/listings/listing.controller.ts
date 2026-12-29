@@ -36,12 +36,16 @@ export function createListingController(service: ReturnType<typeof createListing
   };
 
   const detail = (audience: ListingAudience): RequestHandler => async (request, response) => {
-    const { listing, photos, roomTypes } = await service.detail(listingId(request.params.id), audience);
+    const id = listingId(request.params.id);
+    const { listing, photos, roomTypes } = await service.detail(id, audience);
     const { latitude, longitude, ...fields } = listing;
     const result: ListingDetail = {
       ...fields,
       roomTypes,
-      photos: photos.map(({ id, url }) => ({ id, url: fields.status === "draft" ? draftPhotoUrl(fields.id, id) : url })),
+      photos: photos.map((photo) => ({
+        id: photo.id,
+        url: fields.status === "draft" ? draftPhotoUrl(id, photo.id) : photo.url,
+      })),
       pin: latitude === null || longitude === null ? null : { latitude, longitude },
     };
     response.json(result);

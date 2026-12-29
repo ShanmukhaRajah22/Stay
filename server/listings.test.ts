@@ -64,6 +64,10 @@ test("only a complete Hotel Listing can be published and browsed", async () => {
   assert.equal(firstUpload.status, 201);
   const first: { id: string; url: string } = await firstUpload.json();
   assert.match(first.url, /^\/api\/admin\/listings\//);
+  const uppercasePath = `/api/admin/listings/${id.toUpperCase()}`;
+  const draft = await site.api(uppercasePath, "GET", adminCookie);
+  assert.equal(draft.status, 200);
+  assert.equal((await draft.json()).photos[0].url, `${uppercasePath}/photos/${first.id}/preview`);
   assert.equal((await site.api(first.url, "GET", guestCookie)).status, 403);
   assert.equal((await site.api(first.url)).status, 401);
   const preview = await fetch(`${site.origin}${first.url}`, { headers: { Cookie: adminCookie }, redirect: "manual" });

@@ -148,3 +148,11 @@ test("sign-up rejects an invalid name before sending verification email", async 
   assert.equal((await response.json()).message, "Enter your name.");
   assert.ok(!inbox.some((message) => message.to === email));
 });
+
+test("unsupported OPTIONS requests use the API not-found response", async () => {
+  for (const path of ["/api/auth/sign-in/email", "/api/session", "/api/admin/access"]) {
+    const response = await fetch(`${origin}${path}`, { method: "OPTIONS" });
+    assert.equal(response.status, 404, path);
+    assert.deepEqual(await response.json(), { message: "Page not found." });
+  }
+});

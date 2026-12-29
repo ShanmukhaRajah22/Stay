@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { createAuth } from "./features/accounts/auth.ts";
 import { createAccountController } from "./features/accounts/account.controller.ts";
 import type { CheckAuthLimit } from "./features/accounts/account.controller.ts";
-import { accountRoutes } from "./features/accounts/account.routes.ts";
+import { registerAccountRoutes } from "./features/accounts/account.routes.ts";
 import type { ErrorRequestHandler } from "express";
 import { adminListingRoutes, publicListingRoutes } from "./features/listings/listing.routes.ts";
 import { createListingController } from "./features/listings/listing.controller.ts";
@@ -33,7 +33,7 @@ export function createApp(options: AppOptions) {
   }));
 
   const accounts = createAccountController(createAuth(options), options.checkAuthLimit);
-  app.use(accountRoutes(accounts));
+  registerAccountRoutes(app, accounts);
 
   const listings = createListingController(createListingService(options.db, options.listingImages));
   app.use("/api/admin/listings", accounts.requireSiteAdmin, adminListingRoutes(listings, options.origin));
