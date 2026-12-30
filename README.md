@@ -196,15 +196,3 @@ All nine images are available below. The homepage, authentication screens, and f
 | ![Stay homepage hero photograph](client/public/images/stay/hero.webp) | ![Courtyard and pool at dusk](client/public/images/stay/courtyard.webp) | ![Palms beside a hotel pavilion](client/public/images/stay/palms.webp) |
 | ![Pool beside a hotel](client/public/images/stay/pool.webp) | ![Hotel retreat by a pool](client/public/images/stay/retreat.webp) | ![Hotel guest room](client/public/images/stay/room.webp) |
 | ![Hotel suite](client/public/images/stay/suite.webp) | ![Palm-lined terrace at sunset](client/public/images/stay/terrace.webp) | ![Waterfront hotel](client/public/images/stay/waterside.webp) |
-
-## Read the dark edition
-
-Open [`docs/index.html`](docs/index.html) in a browser from a checkout. It includes the walkthrough and full API reference on a black background. GitHub chooses the README background from your theme settings. [GitHub appearance settings](https://docs.github.com/en/get-started/accessibility/managing-your-theme-settings)
-
-To regenerate the offline page after editing Markdown, run the following from the repository root. This uses a separate Python environment for the documentation renderer.
-
-```bash
-python3 -m venv /tmp/stay-docs-venv
-/tmp/stay-docs-venv/bin/pip install 'mistune==3.1.4'
-/tmp/stay-docs-venv/bin/python docs/build-dark.py
-```
