@@ -5,7 +5,7 @@ import { createAuth } from "./features/accounts/auth.ts";
 import { createAccountController } from "./features/accounts/account.controller.ts";
 import type { CheckAuthLimit } from "./features/accounts/account.controller.ts";
 import { registerAccountRoutes } from "./features/accounts/account.routes.ts";
-import type { ErrorRequestHandler } from "express";
+import type { ErrorRequestHandler, RequestHandler } from "express";
 import { adminListingRoutes, publicListingRoutes } from "./features/listings/listing.routes.ts";
 import { createListingController } from "./features/listings/listing.controller.ts";
 import { createListingService } from "./features/listings/listing.service.ts";
@@ -16,7 +16,7 @@ import { createBookingService } from "./features/bookings/booking.service.ts";
 import { createSearchController } from "./features/search/search.controller.ts";
 import { searchRoutes } from "./features/search/search.routes.ts";
 import { createSearchService } from "./features/search/search.service.ts";
-import { createRequestDiagnostics } from "./http/request-diagnostics.ts";
+import { createRequestDiagnostics, requestErrorReason } from "./http/request-diagnostics.ts";
 import type { DiagnosticSinks } from "./http/request-diagnostics.ts";
 import type { SendEmail } from "./integrations/email.ts";
 
@@ -33,6 +33,9 @@ type AppOptions = Parameters<typeof createAuth>[0] & {
 export function createApp(options: AppOptions) {
   const app = express();
   const diagnostics = createRequestDiagnostics(options.diagnostics);
+  function mountApi(path: string, ...handlers: RequestHandler[]) {
+    app.use(path, diagnostics.markMount(path), ...handlers);
+  }
   app.disable("x-powered-by");
   app.set("trust proxy", options.trustProxyHops ?? false);
   app.use(diagnostics.observe);
@@ -46,24 +49,28 @@ export function createApp(options: AppOptions) {
   registerAccountRoutes(app, accounts);
 
   const listings = createListingController(createListingService(options.db, options.listingImages));
-  app.use("/api/admin/listings", accounts.requireSiteAdmin, adminListingRoutes(listings, options.origin));
-  app.use("/api/listings", publicListingRoutes(listings));
+  mountApi("/api/admin/listings", accounts.requireSiteAdmin, adminListingRoutes(listings, options.origin));
+  mountApi("/api/listings", publicListingRoutes(listings));
   const now = options.now ?? (() => new Date());
   const bookingService = createBookingService(options.db, now);
-  app.use("/api/bookings", bookingRoutes(createBookingController(bookingService, {
+  mountApi("/api/bookings", bookingRoutes(createBookingController(bookingService, {
     origin: options.origin, requireAccount: accounts.requireAccount,
     sendEmail: options.sendBookingEmail, recordFailure: diagnostics.recordFailure,
   })));
-  app.use("/api/search", searchRoutes(createSearchController(createSearchService(options.db, now))));
+  mountApi("/api/search", searchRoutes(createSearchController(createSearchService(options.db, now))));
 
-  app.use("/api", (_request, response) => response.status(404).json({ message: "Page not found." }));
+  mountApi("/api", (_request, response) => response.status(404).json({ message: "Page not found." }));
   if (options.clientDirectory) {
     const index = resolve(options.clientDirectory, "index.html");
     app.use(express.static(options.clientDirectory));
     app.get("/{*path}", (_request, response) => response.sendFile(index));
   }
-  const handleError: ErrorRequestHandler = (_error, request, response, _next) => {
-    diagnostics.recordFailure(request, response, { event: "request.failed", status: 500 });
+  const handleError: ErrorRequestHandler = (error: unknown, request, response, _next) => {
+    if (!response.headersSent && error instanceof URIError && "status" in error && error.status === 400) {
+      response.status(400).json({ message: "The request URL is not valid." });
+      return;
+    }
+    diagnostics.recordFailure(request, response, { event: "request.failed", status: 500, reason: requestErrorReason(error) });
     if (response.headersSent) {
       response.destroy();
       return;

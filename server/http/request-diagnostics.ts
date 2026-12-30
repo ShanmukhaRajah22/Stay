@@ -1,12 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { performance } from "node:perf_hooks";
+import { DrizzleQueryError } from "drizzle-orm/errors";
 import type { Request, RequestHandler, Response } from "express";
 import type { BookingView } from "../../shared/bookings.ts";
 import type { EmailFailureReason } from "../integrations/email.ts";
 
 type RequestContext = { requestId: string; method: string; route: string };
+type RequestErrorReason = "database-error" | "type-error" | "range-error" | "syntax-error" | "server-status" | "unexpected-error";
 type FailureDetails =
-  | { event: "request.failed"; status: number }
+  | { event: "request.failed"; status: number; reason: RequestErrorReason }
   | { event: "booking.email.failed"; bookingStatus: BookingView["status"]; reason: EmailFailureReason };
 export type RequestFailure = RequestContext & FailureDetails;
 type LogEvent = RequestContext & { level: "info" | "warn" | "error" } & (
@@ -22,17 +24,13 @@ export type DiagnosticSinks = {
 
 const requestIdHeader = "X-Request-Id";
 const knownMethods = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"]);
-const apiRoots = ["/api/admin/listings", "/api/auth", "/api/bookings", "/api/listings", "/api/search"];
 
-function routeLabel(request: Request) {
-  // Use registered templates only. A raw path can contain IDs, tokens, or arbitrary text.
-  const template: unknown = request.route?.path;
-  if (typeof template === "string" && template.startsWith("/api/")) return template;
-  const path = request.originalUrl.split("?", 1)[0];
-  if (Array.isArray(template) && template.includes(path)) return path;
-  const root = apiRoots.find((route) => path === route || path.startsWith(`${route}/`));
-  if (root) return typeof template === "string" && template !== "/" ? `${root}${template}` : root;
-  return path === "/api" || path.startsWith("/api/") ? "unmatched-api" : "web";
+export function requestErrorReason(error: unknown): RequestErrorReason {
+  if (error instanceof DrizzleQueryError) return "database-error";
+  if (error instanceof TypeError) return "type-error";
+  if (error instanceof RangeError) return "range-error";
+  if (error instanceof SyntaxError) return "syntax-error";
+  return "unexpected-error";
 }
 
 export function writeStructuredLog(record: RequestLog) {
@@ -43,13 +41,30 @@ export function writeStructuredLog(record: RequestLog) {
 
 export function createRequestDiagnostics({ writeLog, reportError }: DiagnosticSinks = {}) {
   const requestIds = new WeakMap<Response, string>();
+  const mountPaths = new WeakMap<Response, string>();
   const reportedRequests = new WeakSet<Response>();
+
+  function markMount(path: string): RequestHandler {
+    return (_request, response, next) => {
+      mountPaths.set(response, path);
+      next();
+    };
+  }
+
+  function routeLabel(request: Request, response: Response) {
+    // Read templates from registration. Raw paths can contain IDs and reset tokens.
+    const template: unknown = request.route?.path;
+    const mountPath = mountPaths.get(response);
+    if (mountPath === "/api") return "unmatched-api";
+    if (mountPath) return typeof template === "string" && template !== "/" ? `${mountPath}${template}` : mountPath;
+    return typeof template === "string" && template.startsWith("/api/") ? template : "web";
+  }
 
   function context(request: Request, response: Response): RequestContext {
     return {
       requestId: requestIds.get(response) ?? "untracked",
       method: knownMethods.has(request.method) ? request.method : "OTHER",
-      route: routeLabel(request),
+      route: routeLabel(request, response),
     };
   }
 
@@ -81,7 +96,7 @@ export function createRequestDiagnostics({ writeLog, reportError }: DiagnosticSi
     response.once("finish", () => {
       const status = response.statusCode;
       if (status >= 500 && !reportedRequests.has(response)) {
-        recordFailure(request, response, { event: "request.failed", status });
+        recordFailure(request, response, { event: "request.failed", status, reason: "server-status" });
       }
       write({
         ...context(request, response), event: "request.completed", status,
@@ -100,5 +115,5 @@ export function createRequestDiagnostics({ writeLog, reportError }: DiagnosticSi
     next();
   };
 
-  return { observe, recordFailure };
+  return { observe, recordFailure, markMount };
 }

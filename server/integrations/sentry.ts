@@ -28,11 +28,11 @@ export function createSentryReporter(dsn: string, environment: string) {
       client.captureEvent({
         level: "error",
         message: delivery ? "Booking email delivery failed" : "Stay request failed",
-        fingerprint: [failure.event, failure.method, failure.route],
+        fingerprint: [failure.event, failure.method, failure.route, failure.reason],
         tags: {
-          stay_event: failure.event, method: failure.method, route: failure.route,
+          stay_event: failure.event, method: failure.method, route: failure.route, reason: failure.reason,
           ...(delivery
-            ? { booking_status: failure.bookingStatus, reason: failure.reason }
+            ? { booking_status: failure.bookingStatus }
             : { status: String(failure.status) }),
         },
         extra: { requestId: failure.requestId },

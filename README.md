@@ -50,17 +50,18 @@ To cancel, open the Booking from **My bookings** and choose **Cancel booking** b
 
 ## Email delivery and error reporting
 
-In [Resend](https://resend.com/docs/dashboard/domains/introduction), add a domain you control and publish its requested DNS records. After verification, put a sending API key in `RESEND_API_KEY` and set `EMAIL_FROM` to an address on that domain, such as `Stay <bookings@your-domain.example>`. Keep both values on the server. In local development, leaving both unset writes account and Booking emails to `.local-mail/` instead.
+Add a domain you control in Resend and publish its requested DNS records. After verification, put a sending API key in `RESEND_API_KEY` and set `EMAIL_FROM` to an address on that domain, such as `Stay <bookings@your-domain.example>`. Keep both values on the server. In local development, leaving both unset writes account and Booking emails to `.local-mail/`. [Resend verified domains](https://resend.com/docs/dashboard/domains/introduction)
 
 Stay attempts an email after a Booking is first confirmed or cancelled. A provider failure leaves the saved status visible in **My bookings**. Stay records `booking.email.failed` with the reason and request ID. Automated delivery retries are outside this workflow.
 
-Copy `X-Request-Id` from the HTTP response to match it to a JSON log line. Request logs include the method, route template, status, and duration in milliseconds. To report failures to Sentry, create a [Node.js project](https://docs.sentry.io/platforms/javascript/guides/node/) and set its public HTTPS DSN in `SENTRY_DSN`. Sentry receives the request ID, route template, and failure category. Logs and Sentry reports omit raw URLs, request bodies, cookies, credentials, Guest details, and provider error text.
+Copy `X-Request-Id` from the HTTP response to match it to a JSON log line. Request logs include the method, route template, response status when available, and duration in milliseconds. To report failures to Sentry, create a Node.js project and set its public HTTPS DSN in `SENTRY_DSN`. Sentry receives the request ID, route template, and failure category. Logs and Sentry reports omit raw URLs, request bodies, cookies, credentials, Guest details, and provider error text. [Sentry for Node.js](https://docs.sentry.io/platforms/javascript/guides/node/)
 
 ## Project layout and checks
 
 - `client/app/` connects the React Router routes and app layout. Screens, data loading, and feature components live in `client/features/` under Accounts, Listings, and Bookings. Use `client/components/ui/` for shared UI and `client/lib/` for shared browser helpers such as requests and formatting.
 - `server/app.ts` connects the Express features in `server/features/`. Follow a request from `*.routes.ts` to its `*.controller.ts`, then to the service for business rules and the repository for database queries. Booking availability lives in the Bookings feature, and Accounts uses Better Auth for authentication rules.
 - `server/db/` has the PostgreSQL connection, Drizzle schemas, and shared Room Type locks for bookings and admin edits. SQL migrations are in `server/migrations/`, and the HTTP tests run against PostgreSQL.
+- `server/http/` assigns request IDs and records structured diagnostics. The Resend and Sentry adapters live in `server/integrations/`.
 - `shared/` has validation schemas and rules used by both the client and server.
 - `npm test` runs the `*.test.ts` files against `TEST_DATABASE_URL`. The tests apply migrations, create test accounts, and control email delivery.
 - `npm run test:browser` builds the client and runs the Playwright tests in `tests/browser/*.spec.ts` with the same test database. Install Chromium once with `npx playwright install chromium`, or set `STAY_BROWSER_CHANNEL=chrome` to use an installed Google Chrome.

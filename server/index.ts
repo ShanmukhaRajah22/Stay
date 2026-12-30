@@ -11,9 +11,10 @@ import { createEmailSender } from "./integrations/email.ts";
 import { createSentryReporter } from "./integrations/sentry.ts";
 
 const env = readAppEnvironment();
+const production = process.env.NODE_ENV === "production";
 const { db, pool } = connectDatabase(env.DATABASE_URL);
 const sendEmail = createEmailSender(env.RESEND_API_KEY, env.EMAIL_FROM);
-const sentry = env.SENTRY_DSN && createSentryReporter(env.SENTRY_DSN, process.env.NODE_ENV === "production" ? "production" : "development");
+const sentry = env.SENTRY_DSN ? createSentryReporter(env.SENTRY_DSN, production ? "production" : "development") : undefined;
 const redis = env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN
   ? new Redis({ url: env.UPSTASH_REDIS_REST_URL, token: env.UPSTASH_REDIS_REST_TOKEN })
   : undefined;
@@ -26,10 +27,10 @@ const app = createApp({
   origin: env.APP_ORIGIN,
   authSecret: env.BETTER_AUTH_SECRET,
   trustProxyHops: env.TRUST_PROXY_HOPS,
-  clientDirectory: process.env.NODE_ENV === "production" ? resolve("client/dist") : undefined,
+  clientDirectory: production ? resolve("client/dist") : undefined,
   sendEmail: (email) => sendEmail(accountEmailMessage(email)),
   sendBookingEmail: sendEmail,
-  diagnostics: { writeLog: writeStructuredLog, reportError: sentry ? sentry.reportError : undefined },
+  diagnostics: { writeLog: writeStructuredLog, reportError: sentry?.reportError },
   listingImages: env.CLOUDINARY_CLOUD_NAME && env.CLOUDINARY_API_KEY && env.CLOUDINARY_API_SECRET
     ? cloudinaryListingImages(env.CLOUDINARY_CLOUD_NAME, env.CLOUDINARY_API_KEY, env.CLOUDINARY_API_SECRET)
     : undefined,
@@ -47,5 +48,8 @@ const server = app.listen(env.PORT, env.HOST, () => {
 });
 
 for (const signal of ["SIGINT", "SIGTERM"] as const) {
-  process.once(signal, () => server.close(() => { void pool.end(); if (sentry) void sentry.close(); }));
+  process.once(signal, () => server.close(() => {
+    void pool.end();
+    void sentry?.close();
+  }));
 }

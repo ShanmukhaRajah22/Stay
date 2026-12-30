@@ -1,17 +1,19 @@
 import { z } from "zod";
 
 const databaseUrl = z.url().refine((value) => /^postgres(ql)?:\/\//.test(value), "Use a PostgreSQL URL.");
-const sentryDsn = z.url({ protocol: /^https$/ }).refine((value) => {
+const sentryDsn = z.url({ protocol: /^https$/, normalize: true }).refine((value) => {
   const url = URL.parse(value);
-  return url && url.username && !url.password && /\/\d+\/?$/.test(url.pathname) && !url.search && !url.hash;
+  return url !== null && /^\w+$/.test(url.username) && !url.password
+    && /^(?:[\w.-]+|\[[0-9a-f:]+\])$/i.test(url.hostname)
+    && /\/\d+$/.test(url.pathname) && !url.search && !url.hash;
 }, "Use the public HTTPS DSN from your Sentry project settings.");
 
 export function readDatabaseUrl() {
   return z.object({ DATABASE_URL: databaseUrl }).parse(process.env).DATABASE_URL;
 }
 
-export function readAppEnvironment() {
-  const production = process.env.NODE_ENV === "production";
+export function readAppEnvironment(environment: NodeJS.ProcessEnv = process.env) {
+  const production = environment.NODE_ENV === "production";
   const env = z.object({
     DATABASE_URL: databaseUrl,
     APP_ORIGIN: z.url().refine((value) => {
@@ -30,7 +32,7 @@ export function readAppEnvironment() {
     CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),
     CLOUDINARY_API_KEY: z.string().min(1).optional(),
     CLOUDINARY_API_SECRET: z.string().min(1).optional(),
-  }).parse(process.env);
+  }).parse(environment);
 
   if ((production || env.RESEND_API_KEY || env.EMAIL_FROM) && (!env.RESEND_API_KEY || !env.EMAIL_FROM)) {
     throw new Error("Set both RESEND_API_KEY and EMAIL_FROM to send real email.");

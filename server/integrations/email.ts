@@ -1,6 +1,5 @@
 import { randomUUID } from "node:crypto";
 import { mkdir, writeFile } from "node:fs/promises";
-import { Resend } from "resend";
 
 export type EmailMessage = { to: string; subject: string; text: string; idempotencyKey?: string };
 export type SendEmail = (message: EmailMessage) => Promise<void>;
@@ -17,14 +16,26 @@ export class EmailDeliveryError extends Error {
 
 export function createEmailSender(apiKey?: string, from?: string): SendEmail {
   if (apiKey && from) {
-    const resend = new Resend(apiKey);
     return async ({ to, subject, text, idempotencyKey }) => {
       const signal = AbortSignal.timeout(5000);
-      const { error } = await resend.emails.send({ from, to, subject, text }, { idempotencyKey, signal });
-      if (!error) return;
-      if (signal.aborted) throw new EmailDeliveryError("timeout");
-      if (error.statusCode === 429) throw new EmailDeliveryError("rate-limited");
-      if (error.statusCode === null || error.statusCode >= 500) throw new EmailDeliveryError("unavailable");
+      let response: Response;
+      try {
+        response = await fetch("https://api.resend.com/emails", {
+          method: "POST", signal, redirect: "error",
+          headers: {
+            Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json",
+            ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+          },
+          body: JSON.stringify({ from, to: [to], subject, text }),
+        });
+      } catch {
+        throw new EmailDeliveryError(signal.aborted ? "timeout" : "unavailable");
+      }
+      // Only the status is needed. Resend's response body can contain Guest details.
+      void response.body?.cancel().catch(() => {});
+      if (response.ok) return;
+      if (response.status === 429) throw new EmailDeliveryError("rate-limited");
+      if (response.status >= 500) throw new EmailDeliveryError("unavailable");
       throw new EmailDeliveryError("rejected");
     };
   }
