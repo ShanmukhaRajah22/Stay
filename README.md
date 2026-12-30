@@ -33,7 +33,7 @@ Open [the local app](http://127.0.0.1:5173). For a local `stay` database, you ca
 | --- | --- | --- | --- |
 | Local development with `npm run dev` | `http://127.0.0.1:5173` | `http://127.0.0.1:3000` | `http://127.0.0.1:5173/api` through Vite |
 | Local Neon build with `PORT=3174` | `http://localhost:3174` | `http://localhost:3174` | `http://localhost:3174/api` |
-| Public deployment | [stay-shanmukha-rajah.vercel.app](https://stay-shanmukha-rajah.vercel.app) | [stay-shanmukha-api.onrender.com](https://stay-shanmukha-api.onrender.com) | `https://stay-shanmukha-rajah.vercel.app/api` through a Vercel rewrite |
+| Public deployment | [stay-hotel-demo.vercel.app](https://stay-hotel-demo.vercel.app) | [stay-shanmukha-api.onrender.com](https://stay-shanmukha-api.onrender.com) | `https://stay-hotel-demo.vercel.app/api` through a Vercel rewrite |
 
 Set `APP_ORIGIN` to the exact frontend origin, including the scheme and any port, with no trailing slash. The React app uses relative `/api` URLs. For example, `GET /api/search` returns the search catalog and `GET /api/session` returns the signed-in account or `401`. See the [API reference](docs/api.md).
 
