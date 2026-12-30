@@ -2,7 +2,7 @@
 
 Stay is a hotel discovery and booking app. Guests can compare room types, search in their own words, reserve a room, and review a completed stay. Site Admins manage hotel listings and inventory.
 
-[Quick start](#quick-start) · [Product walkthrough](#product-walkthrough) · [Architecture](#architecture) · [File structure](#file-structure) · [API endpoints](#api-endpoints) · [Checks](#checks) · [Dark documentation](docs/index.html)
+[Quick start](#quick-start) · [App URLs](#app-urls) · [Product walkthrough](#product-walkthrough) · [Architecture](#architecture) · [File structure](#file-structure) · [API endpoints](#api-endpoints) · [Deployment](#production-configuration) · [Checks](#checks) · [Dark documentation](docs/index.html)
 
 ![Stay homepage with hotel photography and standard search filters](docs/images/home.webp)
 
@@ -22,11 +22,32 @@ npm ci
 cp .env.example .env
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
 npm run db:migrate
-npm run db:seed:demo
 npm run dev
 ```
 
-Open [the local app](http://127.0.0.1:5173). `APP_ORIGIN` must match the browser origin. Vite forwards `/api` to Express. The demo seed is optional and accepts only the local `stay` database. It adds 24 fictional hotels in Panjim, Kochi, Jaipur, and Puducherry, each with three bundled photos, two or three room types, and two labeled sample reviews. You can rerun it to fill in missing sample data without duplicating those rows.
+Open [the local app](http://127.0.0.1:5173). For a local `stay` database, you can also run `npm run db:seed:demo`. It adds 24 fictional hotels in Panjim, Kochi, Jaipur, and Puducherry, each with three bundled photos, two or three room types, and two labeled sample reviews. You can rerun it to fill in missing sample data without duplicating those rows. The local demo catalog and the Neon catalog are separate.
+
+## App URLs
+
+| Setup | Frontend in your browser | Express backend | API the browser calls |
+| --- | --- | --- | --- |
+| Local development with `npm run dev` | `http://127.0.0.1:5173` | `http://127.0.0.1:3000` | `http://127.0.0.1:5173/api` through Vite |
+| Local Neon build with `PORT=3174` | `http://localhost:3174` | `http://localhost:3174` | `http://localhost:3174/api` |
+| Render-only example | `https://your-stay-api.onrender.com` | `https://your-stay-api.onrender.com` | `https://your-stay-api.onrender.com/api` |
+| Vercel frontend and Render backend example | `https://your-stay.vercel.app` | `https://your-stay-api.onrender.com` | `https://your-stay.vercel.app/api` through a Vercel rewrite |
+
+The public hostnames above are examples. Set `APP_ORIGIN` to the exact frontend origin, including the scheme and any port, with no trailing slash. The React app uses relative `/api` URLs. For example, `GET /api/search` returns the search catalog and `GET /api/session` returns the signed-in account or `401`. See the [API reference](docs/api.md).
+
+### Which environment file to edit
+
+| File or setting | What goes there |
+| --- | --- |
+| `.env` | Local backend values. `npm run dev`, `npm start` and the database scripts read this file. Neon pulls its connection settings here if the file already exists. |
+| `.env.example` | Tracked setup template with example values. Copy it when setting up a fresh checkout. |
+| `.env.local` | Vite can read this file for frontend development. If Neon puts backend settings here in a fresh checkout, load them into the server environment or place them in `.env`. Keep backend secrets out of `VITE_*` variables. |
+| Environment backups | Saved copies of previous local values. The normal app commands load `.env`. |
+| Render environment | Live backend configuration and secrets. Set values in the Render service dashboard. |
+| Vercel environment | This frontend needs no private database or provider credentials. Its rewrite points to the public Render service URL. |
 
 ### Run with Neon
 
@@ -39,10 +60,10 @@ Use the branch’s email-code verification mode with shared SMTP for development
 ```bash
 npm run db:migrate
 npm run build
-npm start
+APP_ORIGIN=http://localhost:3174 PORT=3174 npm start
 ```
 
-`npm start` serves the built frontend and API from Express. For local use, set `APP_ORIGIN` to the host and port you open, for example `http://localhost:3000`. The local demo data remains available when you use the local database configuration.
+Open [the Neon-backed local build](http://localhost:3174). Express serves the built frontend and the API from that origin. `npm run db:migrate` creates the Stay schema. Hotel listings appear when an admin publishes them. The demo seed runs only against the local `stay` database.
 
 ## Product walkthrough
 
@@ -118,7 +139,9 @@ After publication, use the listing editor to change room capacity and nightly ra
 
 ### Email, rate limits and diagnostics
 
-Leave `RESEND_API_KEY` and `EMAIL_FROM` unset in development to write emails to `.local-mail/`. To send real account and booking email, verify a Resend domain and configure the sender on that domain. A booking is saved before its confirmation or cancellation email is attempted. Failures are recorded as `booking.email.failed`. Delivery is attempted once per status change. [Resend verified domains](https://resend.com/docs/dashboard/domains/introduction)
+**Signup codes and password resets with Neon Auth** come from the email provider configured on the Neon branch. Shared SMTP uses `auth@mail.myneon.app` for development. Set up custom SMTP and add the exact HTTPS frontend origin to Neon’s trusted domains before going live. Sign up with an inbox you control, enter the code, then sign in. [Neon Auth production checklist](https://neon.com/docs/auth/production-checklist)
+
+**Booking confirmations and cancellations** use the API’s `RESEND_API_KEY` and `EMAIL_FROM`. For example, `EMAIL_FROM="Stay <bookings@your-domain.example>"` uses a sender on a domain you verify in the same Resend account. The local auth provider also uses this mailer for account links. Leaving both values unset in development writes those messages to `.local-mail/`. Booking status is saved before sending, and delivery failures are recorded as `booking.email.failed`. [Resend verified domains](https://resend.com/docs/dashboard/domains/introduction)
 
 Upstash sets per-IP limits of 10 account attempts and 5 AI searches per minute. Better Auth has an in-memory limiter for local accounts when Redis is unavailable by configuration. Copy the HTTP `X-Request-Id` to find the request’s structured log. Set `SENTRY_DSN` for optional error reports. Logs and Sentry use the route template and safe failure categories and omit raw URLs, request bodies, cookies, credentials, and provider error text. [Sentry for Node.js](https://docs.sentry.io/platforms/javascript/guides/node/)
 
@@ -197,13 +220,39 @@ The tables in the [API reference](docs/api.md) document all 36 explicit endpoint
 
 ## Production configuration
 
-Set `APP_ORIGIN` to the public HTTPS origin and configure the production database, auth secret, Resend, and Upstash variables from [`.env.example`](.env.example). Configure Cloudinary for listing uploads, Groq for AI search, and Sentry for diagnostics as needed. Express serves the client and API on the same origin. Set `TRUST_PROXY_HOPS` only behind a fixed trusted proxy path that replaces client-supplied forwarded headers.
+Neon hosts Postgres and managed authentication. A public deployment also needs a web host for Express and the frontend. The current production build serves both from one Express process. Use the public URLs assigned by your host in place of the examples above.
 
-```bash
-npm run db:migrate
-npm run build
-NODE_ENV=production npm start
+### Render web service
+
+Connect the repository root as a Node web service and use a Node version that satisfies `package.json`. Set the build command to `npm ci --include=dev && npm run build` and the start command to `npm start`. Set `NODE_ENV=production` and `HOST=0.0.0.0`. Render supplies `PORT`, which Express already reads. If Render serves the frontend too, set `APP_ORIGIN` to its HTTPS URL. Run `npm run db:migrate` against the target branch when applying schema changes. [Render Express guide](https://render.com/docs/deploy-node-express-app) · [Render web service settings](https://render.com/docs/web-services)
+
+| Render settings | Purpose |
+| --- | --- |
+| `NODE_ENV=production`, `HOST=0.0.0.0`, `APP_ORIGIN` | Production mode, Render network binding, and the public browser origin. |
+| `DATABASE_URL`, `DATABASE_URL_UNPOOLED` | Pooled Neon URL for the server and direct Neon URL for migrations. |
+| `BETTER_AUTH_SECRET`, `NEON_AUTH_BASE_URL`, `NEON_AUTH_COOKIE_SECRET` | The server requires `BETTER_AUTH_SECRET`. For managed auth, add the branch’s Auth URL and a separate random cookie secret. Both secrets need at least 32 characters. |
+| `RESEND_API_KEY`, `EMAIL_FROM` | Required at production startup. Use a sending key and a sender on a verified domain. |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Required at production startup for distributed rate limits. |
+| `GROQ_API_KEY`, `GROQ_MODEL` | Optional AI hotel search. The model defaults to `openai/gpt-oss-20b`. |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Optional group. All three are needed to upload listing photos. |
+| `SENTRY_DSN` | Optional server error reporting. |
+
+`TEST_DATABASE_URL` belongs in local testing or CI. Set `TRUST_PROXY_HOPS` only after checking the fixed trusted proxy path and how it replaces client-supplied forwarded headers. See the [environment template](.env.example).
+
+### Optional Vercel frontend
+
+Deploy the repository root as a Vite project with `npm run build` and output directory `client/dist`. Save the example below as `vercel.json` in the repository root, replacing the Render hostname with the assigned service URL. The API rewrite runs before the React Router fallback. Keeping `/api` on the Vercel origin lets session cookies and same-origin writes work together. Set Render’s `APP_ORIGIN` to the exact Vercel HTTPS frontend origin and add that origin to Neon’s trusted domains. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite) · [Vercel rewrites](https://vercel.com/docs/routing/rewrites) · [Neon trusted domains](https://neon.com/docs/auth/guides/configure-domains)
+
+```json
+{
+  "rewrites": [
+    { "source": "/api/:path*", "destination": "https://your-stay-api.onrender.com/api/:path*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
 ```
+
+After deployment, load the homepage and a direct frontend route such as `/sign-in`, then check `/api/search` from the frontend origin. Test signup, code delivery to a real inbox, sign-in, password reset, and booking email on the public URL. Test listing photo uploads if Cloudinary is enabled.
 
 ## Bundled photography
 
