@@ -30,6 +30,16 @@ Search from the homepage by location, dates, guests, nightly budget in INR, amen
 
 `GET /api/search` validates the query and calls the search service in `server/features/search/`. For example, `/api/search?location=Panjim&amenity=wifi&maxRate=10000&beachView=true` filters published hotels and returns only the matching Room Types.
 
+### Try the local demo
+
+After `npm run db:migrate`, run `npm run db:seed:demo` to add 24 fictional listings across Panjim, Kochi, Jaipur, and Puducherry. Each has three bundled sample photos and two or three Room Types. The command accepts only the local `stay` development database and skips existing demo rows. Real listing uploads still use Cloudinary. The homepage and demo use sample hotel photography from [Unsplash](https://unsplash.com/license).
+
+### Enable AI search
+
+Set `GROQ_API_KEY` and both Upstash Redis settings in `.env`. Stay uses Groq with `openai/gpt-oss-20b` by default. Set `GROQ_MODEL=openai/gpt-oss-120b` to choose the other model. Stay checks the Upstash rate limit before sending a request. The model receives the search text and filter schema, and Stay retrieves published listings and availability from PostgreSQL. Type exact dates as `YYYY-MM-DD` or use the date fields when Stay asks for them. [Groq tool use](https://console.groq.com/docs/tool-use/overview) · [Groq rate limits](https://console.groq.com/docs/rate-limits)
+
+Run `npm run eval:ai-search` to check the live tool on example prompts. Each sample uses one Groq request. The automated HTTP and browser tests use controlled model responses and require no Groq credentials.
+
 ## Publish a Hotel Listing
 
 Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in `.env` to enable photo uploads. Keep the API secret on the server. After signing in as a Site Admin, open **Account → Site Admin**, create a draft, and enter the hotel name and address. Add the city separately if useful, then select a point on the map or enter its coordinates. Add exactly three JPEG, PNG, or WebP photos up to 5 MB each, plus two to four Room Types with at least ten rooms per type. Draft photo previews require Site Admin access. Publish when the listing is ready, then open the homepage to see it as a Guest.

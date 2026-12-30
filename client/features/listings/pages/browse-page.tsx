@@ -1,12 +1,15 @@
 import { useEffect, useRef } from "react";
 import { useLoaderData, useNavigation, useSearchParams } from "react-router-dom";
 import { Pagination } from "../../../components/ui/pagination.tsx";
+import { AiSearchPanel } from "../components/ai-search-panel.tsx";
+import { Destinations } from "../components/destinations.tsx";
 import { HotelCard } from "../components/hotel-card.tsx";
 import { SearchForm } from "../components/search-form.tsx";
+import { StayHero } from "../components/stay-hero.tsx";
 import { loadHotelSearch } from "../search.data.ts";
 
 export function PublicListings() {
-  const { results, error } = useLoaderData<typeof loadHotelSearch>();
+  const { results, error, aiEnabled } = useLoaderData<typeof loadHotelSearch>();
   const [params] = useSearchParams();
   const navigation = useNavigation();
   const criteria = new URLSearchParams(params);
@@ -28,11 +31,14 @@ export function PublicListings() {
 
   return (
     <section className="w-full" aria-labelledby="hotel-heading">
-      <h1 id="hotel-heading" className="mb-6 text-4xl font-semibold tracking-tight sm:text-5xl">Find a hotel</h1>
-      <SearchForm key={criteria.toString()} criteria={criteria} error={error} />
-      {results && <section className="mt-9 grid gap-4" aria-labelledby="search-results-heading" aria-busy={navigation.state === "loading"}>
+      <StayHero />
+      <div id="hotel-filters" className="relative z-10 mx-auto -mt-5 grid max-w-[72rem] scroll-mt-6 gap-3 px-2 sm:-mt-9 sm:px-5 lg:px-0">
+        <SearchForm key={criteria.toString()} criteria={criteria} error={error} />
+        <AiSearchPanel enabled={aiEnabled} />
+      </div>
+      {results && <section id="stays" className="mt-11 grid scroll-mt-6 gap-4 sm:mt-14" aria-labelledby="search-results-heading" aria-busy={navigation.state === "loading"}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <h2 ref={heading} tabIndex={-1} id="search-results-heading" className="text-2xl font-semibold tracking-tight">Search results</h2>
+          <h2 ref={heading} tabIndex={-1} id="search-results-heading" className="font-display text-5xl leading-none sm:text-6xl">Search results</h2>
           <p role="status" className="text-sm text-stone-600">
             {navigation.state === "loading" ? "Updating results…" : `${results.total} ${results.total === 1 ? "hotel" : "hotels"}`}
           </p>
@@ -47,6 +53,7 @@ export function PublicListings() {
         )}
         <Pagination page={results.page} totalPages={results.totalPages} toPage={pageLink} label="Search result pages" />
       </section>}
+      <Destinations />
     </section>
   );
 }

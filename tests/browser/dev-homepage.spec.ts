@@ -39,6 +39,9 @@ test("Vite loads the homepage JavaScript and forwards search requests to the API
 
     await page.goto(`http://127.0.0.1:${devAddress.port}/`);
     await expect(page.getByRole("heading", { name: "Find a hotel" })).toBeVisible();
+    await expect(page.getByRole("navigation", { name: "Main navigation" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Pick a destination" })).toBeVisible();
+    await expect(page.getByRole("contentinfo").getByText("Stay.", { exact: true })).toBeVisible();
     await expect(page.getByText("No hotels have been published yet.")).toBeVisible();
   } finally {
     if (previousPort === undefined) delete process.env.PORT;

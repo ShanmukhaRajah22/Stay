@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { groqSearchModels } from "../shared/ai-search.ts";
 
 const databaseUrl = z.url().refine((value) => /^postgres(ql)?:\/\//.test(value), "Use a PostgreSQL URL.");
 const sentryDsn = z.url({ protocol: /^https$/, normalize: true }).refine((value) => {
@@ -29,6 +30,8 @@ export function readAppEnvironment(environment: NodeJS.ProcessEnv = process.env)
     SENTRY_DSN: sentryDsn.optional(),
     UPSTASH_REDIS_REST_URL: z.url().optional(),
     UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
+    GROQ_API_KEY: z.string().trim().min(1).optional(),
+    GROQ_MODEL: z.enum(groqSearchModels).default(groqSearchModels[0]),
     CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),
     CLOUDINARY_API_KEY: z.string().min(1).optional(),
     CLOUDINARY_API_SECRET: z.string().min(1).optional(),

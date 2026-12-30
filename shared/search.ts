@@ -64,3 +64,17 @@ export const searchResults = z.object({
 export type SearchFilters = z.output<typeof searchFilters>;
 export type SearchHotel = z.infer<typeof searchHotel>;
 export type SearchResults = z.infer<typeof searchResults>;
+
+export function searchParamsForFilters(filters: SearchFilters) {
+  const params = new URLSearchParams();
+  if (filters.location) params.set("location", filters.location);
+  if (filters.dates) {
+    params.set("checkIn", filters.dates.checkIn);
+    params.set("checkOut", filters.dates.checkOut);
+  }
+  if (filters.maxNightlyRatePaise !== undefined) params.set("maxRate", String(filters.maxNightlyRatePaise / 100));
+  if (filters.partySize !== undefined) params.set("partySize", String(filters.partySize));
+  for (const item of filters.amenities) params.append("amenity", item);
+  if (filters.beachView) params.set("beachView", "true");
+  return params;
+}

@@ -16,7 +16,7 @@ export const testPhoto = Buffer.from(
 
 export const bookingTestClock = () => new Date("2030-01-06T11:30:00Z");
 
-type TestSiteOptions = Pick<Parameters<typeof createApp>[0], "clientDirectory" | "now" | "sendBookingEmail" | "diagnostics"> & {
+type TestSiteOptions = Pick<Parameters<typeof createApp>[0], "clientDirectory" | "now" | "sendBookingEmail" | "diagnostics" | "aiSearch"> & {
   listingImages?: Partial<ListingImages>;
 };
 

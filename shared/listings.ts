@@ -43,12 +43,13 @@ export const saveListingDraft = z.object({
   roomTypes: roomTypeList.refine((rooms) => new Set(rooms.map((room) => room.name.toLowerCase())).size === rooms.length, "Give each Room Type a distinct name."),
 }).strict();
 
+const listingImageUrl = z.union([z.url({ protocol: /^https$/ }), z.string().regex(/^\/images\/stay\/[a-z-]+\.webp$/)]);
 export const listingSummary = z.object({
-  id: z.uuid(), name: z.string(), status: z.enum(listingStatuses), city: z.string(), address: z.string(), coverUrl: z.url().nullable(),
+  id: z.uuid(), name: z.string(), status: z.enum(listingStatuses), city: z.string(), address: z.string(), coverUrl: listingImageUrl.nullable(),
 });
 export const listingPhotoView = z.object({
   id: z.uuid(),
-  url: z.union([z.url({ protocol: /^https$/ }), z.string().startsWith("/api/admin/listings/")]),
+  url: z.union([listingImageUrl, z.string().startsWith("/api/admin/listings/")]),
 });
 export const listingDetail = listingSummary.omit({ coverUrl: true }).extend({
   timeZone: hotelTimeZone.nullable(),

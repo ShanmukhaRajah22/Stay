@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Search } from "lucide-react";
 import type { FormEvent } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { amenities, maxNightlyRatePaise } from "../../../../shared/listings.ts";
@@ -35,7 +36,7 @@ export function SearchForm({ criteria, error }: { criteria: URLSearchParams; err
   }
 
   return (
-    <form aria-label="Hotel search" onSubmit={submit} className="grid gap-5 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-6">
+    <form aria-label="Hotel search" onSubmit={submit} className="grid gap-4 rounded-[1.5rem] border border-stone-200/80 bg-white p-4 shadow-[0_18px_45px_-34px_#152e25] sm:p-5">
       <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
         <div className="min-[380px]:col-span-2 md:col-span-1 xl:col-span-2">
           <Input id="search-location" label="Location" placeholder="City or address" maxLength={100} value={fields.location}
@@ -76,7 +77,7 @@ export function SearchForm({ criteria, error }: { criteria: URLSearchParams; err
         </div>
         <div className="flex w-full items-center gap-4 sm:w-auto">
           {criteria.size > 0 && <Link to="/" className="shrink-0 text-sm font-medium text-brand underline underline-offset-4">Clear filters</Link>}
-          <Button type="submit">Search hotels</Button>
+          <Button type="submit"><Search className="mr-2 size-4" aria-hidden="true" /> Search hotels</Button>
         </div>
       </div>
       {error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-800">{error}</p>}

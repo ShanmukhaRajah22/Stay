@@ -8,6 +8,7 @@ import { readAppEnvironment } from "./env.ts";
 import { cloudinaryListingImages } from "./features/listings/listing-images.ts";
 import { writeStructuredLog } from "./http/request-diagnostics.ts";
 import { createEmailSender } from "./integrations/email.ts";
+import { createGroqSearch } from "./integrations/groq-search.ts";
 import { createSentryReporter } from "./integrations/sentry.ts";
 
 const env = readAppEnvironment();
@@ -20,6 +21,9 @@ const redis = env.UPSTASH_REDIS_REST_URL && env.UPSTASH_REDIS_REST_TOKEN
   : undefined;
 const limiter = redis && new Ratelimit({
   redis, limiter: Ratelimit.slidingWindow(10, "1 m"), prefix: "stay:accounts", timeout: 2000,
+});
+const aiLimiter = redis && new Ratelimit({
+  redis, limiter: Ratelimit.slidingWindow(5, "1 m"), prefix: "stay:ai-search", timeout: 2000,
 });
 
 const app = createApp({
@@ -35,6 +39,14 @@ const app = createApp({
     ? cloudinaryListingImages(env.CLOUDINARY_CLOUD_NAME, env.CLOUDINARY_API_KEY, env.CLOUDINARY_API_SECRET)
     : undefined,
   localAuthLimits: !limiter,
+  aiSearch: env.GROQ_API_KEY && aiLimiter ? {
+    analyze: createGroqSearch(env.GROQ_API_KEY, env.GROQ_MODEL),
+    async checkLimit(key) {
+      const result = await aiLimiter.limit(key);
+      if (result.reason === "timeout") throw new Error("AI rate limiter timed out.");
+      return result;
+    },
+  } : undefined,
   checkAuthLimit: async (key) => {
     if (!limiter) return { success: true, reset: Date.now() };
     const result = await limiter.limit(key);

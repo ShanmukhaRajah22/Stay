@@ -14,6 +14,8 @@ import { bookingRoutes } from "./features/bookings/booking.routes.ts";
 import { createBookingController } from "./features/bookings/booking.controller.ts";
 import { createBookingService } from "./features/bookings/booking.service.ts";
 import { createSearchController } from "./features/search/search.controller.ts";
+import { createAiSearchController } from "./features/search/ai-search.controller.ts";
+import type { AiSearchOptions } from "./features/search/ai-search.service.ts";
 import { searchRoutes } from "./features/search/search.routes.ts";
 import { createSearchService } from "./features/search/search.service.ts";
 import { createRequestDiagnostics, requestErrorReason } from "./http/request-diagnostics.ts";
@@ -27,6 +29,7 @@ type AppOptions = Parameters<typeof createAuth>[0] & {
   listingImages?: ListingImages;
   sendBookingEmail?: SendEmail;
   diagnostics?: DiagnosticSinks;
+  aiSearch?: AiSearchOptions;
   now?: () => Date;
 };
 
@@ -57,7 +60,8 @@ export function createApp(options: AppOptions) {
     origin: options.origin, requireAccount: accounts.requireAccount,
     sendEmail: options.sendBookingEmail, recordFailure: diagnostics.recordFailure,
   })));
-  mountApi("/api/search", searchRoutes(createSearchController(createSearchService(options.db, now))));
+  const search = createSearchService(options.db, now);
+  mountApi("/api/search", searchRoutes(createSearchController(search), createAiSearchController(search, options.origin, options.aiSearch)));
 
   mountApi("/api", (_request, response) => response.status(404).json({ message: "Page not found." }));
   if (options.clientDirectory) {

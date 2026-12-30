@@ -1,11 +1,14 @@
 @import "tailwindcss";
 
 @theme {
-  --color-brand: #184f43;
-  --color-brand-dark: #123b32;
-  --color-sand: #f6f4ee;
-  --color-ink: #1c2824;
-  --font-sans: system-ui, sans-serif;
+  --color-brand: #235745;
+  --color-brand-dark: #163a2e;
+  --color-sand: #f8f7f2;
+  --color-ink: #1e2923;
+  --color-linen: #efeee5;
+  --color-sun: #efd991;
+  --font-sans: "Manrope Variable", system-ui, sans-serif;
+  --font-display: "Instrument Serif", Georgia, serif;
 }
 
 body {
