@@ -30,6 +30,12 @@ Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` i
 
 The map uses Leaflet and OpenStreetMap tiles for the demo. The Hotel Listing tests use PostgreSQL and controlled photo storage, so they do not use Cloudinary credentials or upload real images.
 
+## Manage a published Hotel Listing
+
+Open a published hotel from **Account → Site Admin**. Save the nightly rate or room capacity for each Room Type. New bookings use the new rate, and confirmed bookings keep their original price. Stay rejects capacity below ten or below the number of rooms confirmed for any night.
+
+Use **Archive listing** and confirm in the dialog to remove the hotel from public browse and stop new bookings. Guests can still see and cancel their existing bookings under the usual cancellation rules. Archived listings stay visible to Site Admins.
+
 ## Reserve a room
 
 On a published Hotel Listing, choose **Reserve room** beside a Room Type. Sign in, choose check-in and check-out dates and a Party Size, and review the total before confirming. Reservations count nights through the day before check-out and follow the hotel time zone set in the listing editor. New drafts start with `Asia/Kolkata`. For hotels published before time zones were added, open the listing as a Site Admin and set its zone to enable bookings. The confirmation is available under **Account → My bookings**. Payment is arranged separately with the hotel.

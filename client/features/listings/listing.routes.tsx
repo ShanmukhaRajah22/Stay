@@ -3,7 +3,7 @@ import type { RouteObject } from "react-router-dom";
 import { loadAdmin } from "../accounts/account.data.ts";
 import { AdminListing } from "./admin/admin-listing-page.tsx";
 import { AdminListings } from "./admin/admin-listings-page.tsx";
-import { configureTimeZone, createDraft, loadAdminListing, loadAdminListings, loadPublicListing, loadPublicListings } from "./listing.data.ts";
+import { createDraft, loadAdminListing, loadAdminListings, loadPublicListing, loadPublicListings, manageListing } from "./listing.data.ts";
 import { PublicListings } from "./pages/browse-page.tsx";
 import { PublicListing } from "./pages/hotel-page.tsx";
 
@@ -22,6 +22,6 @@ export const listingRoutes: RouteObject[] = [
   { path: "hotels/:id", loader: loadPublicListing, element: <PublicListing />, errorElement: <ListingRouteError /> },
   { path: "admin", loader: loadAdmin, errorElement: <ListingRouteError />, children: [
     { index: true, loader: loadAdminListings, action: createDraft, element: <AdminListings /> },
-    { path: "listings/:id", loader: loadAdminListing, action: configureTimeZone, element: <AdminListing /> },
+    { path: "listings/:id", loader: loadAdminListing, action: manageListing, element: <AdminListing /> },
   ] },
 ];

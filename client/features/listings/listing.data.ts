@@ -1,7 +1,7 @@
 import { redirect } from "react-router-dom";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router-dom";
 import { z } from "zod";
-import { createListingDraft, listingDetail, listingPhotoView, listingSummary } from "../../../shared/listings.ts";
+import { createListingDraft, listingDetail, listingPhotoView, listingSummary, updatePublishedRoom } from "../../../shared/listings.ts";
 import type { SaveListingDraft } from "../../../shared/listings.ts";
 import { hotelTimeZone } from "../../../shared/stay-dates.ts";
 import { apiErrorMessage, apiRequest, jsonRequest } from "../../lib/api.ts";
@@ -40,13 +40,37 @@ export async function createDraft({ request }: ActionFunctionArgs) {
   }
 }
 
-export async function configureTimeZone({ params, request }: ActionFunctionArgs) {
-  const input = hotelTimeZone.safeParse((await request.formData()).get("timeZone"));
-  if (!input.success) return { error: input.error.issues[0].message };
+export async function manageListing({ params, request }: ActionFunctionArgs) {
   const id = params.id ?? "";
+  const path = adminListingPath(id);
+  const form = await request.formData();
   try {
-    await apiRequest(`${adminListingPath(id)}/time-zone`, jsonRequest("PATCH", { timeZone: input.data }));
-    return redirect(`/admin/listings/${encodeURIComponent(id)}`);
+    switch (form.get("intent")) {
+      case "time-zone": {
+        const timeZone = hotelTimeZone.safeParse(form.get("timeZone"));
+        if (!timeZone.success) return { error: timeZone.error.issues[0].message };
+        await apiRequest(`${path}/time-zone`, jsonRequest("PATCH", { timeZone: timeZone.data }));
+        return redirect(`/admin/listings/${encodeURIComponent(id)}`);
+      }
+      case "room": {
+        const roomId = z.uuid().safeParse(form.get("roomId"));
+        if (!roomId.success) return { error: "Room Type not found." };
+        const capacity = form.get("capacity");
+        const rate = form.get("nightlyRate");
+        const update = updatePublishedRoom.safeParse({
+          capacity: capacity === null ? undefined : Number(capacity),
+          nightlyRatePaise: rate === null ? undefined : Math.round(Number(rate) * 100),
+        });
+        if (!update.success) return { error: update.error.issues[0].message };
+        await apiRequest(`${path}/room-types/${roomId.data}`, jsonRequest("PATCH", update.data));
+        return { saved: true };
+      }
+      case "archive":
+        await apiRequest(`${path}/archive`, { method: "POST" });
+        return { saved: true };
+      default:
+        return { error: "Choose an action for this Hotel Listing." };
+    }
   } catch (error) {
     return { error: await apiErrorMessage(error) };
   }

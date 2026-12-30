@@ -1,8 +1,9 @@
 import { boolean, doublePrecision, integer, pgEnum, pgTable, text, unique, uuid } from "drizzle-orm/pg-core";
+import { listingStatuses } from "../../shared/listings.ts";
 import type { SaveListingDraft } from "../../shared/listings.ts";
 import { defaultHotelTimeZone } from "../../shared/stay-dates.ts";
 
-export const listingStatus = pgEnum("listing_status", ["draft", "published"]);
+export const listingStatus = pgEnum("listing_status", listingStatuses);
 
 export const hotelListing = pgTable("hotel_listing", {
   id: uuid("id").primaryKey().defaultRandom(),

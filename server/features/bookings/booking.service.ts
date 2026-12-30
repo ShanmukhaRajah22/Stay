@@ -2,12 +2,14 @@ import { stayPrice } from "../../../shared/bookings.ts";
 import type { BookingInput } from "../../../shared/bookings.ts";
 import { hotelCalendarDate } from "../../../shared/stay-dates.ts";
 import type { Database } from "../../db/database.ts";
+import { lockRoomType } from "../../db/room-inventory.ts";
 import { HttpError } from "../../http/http-error.ts";
 import {
-  findGuestBooking, findGuestCheckout, findOverlappingBookings, findPublishedRoom, insertBooking,
-  listGuestBookings, lockRoomType, markBookingCancelled,
+  findConfirmedRoomBookings, findGuestBooking, findGuestCheckout, findPublishedRoom, insertBooking,
+  listGuestBookings, markBookingCancelled,
 } from "./booking.repository.ts";
-import type { BookingDates, BookingReader, BookingRow } from "./booking.repository.ts";
+import type { BookingReader, BookingRow } from "./booking.repository.ts";
+import { peakRoomOccupancy } from "./room-occupancy.ts";
 
 function bookingSummary(row: BookingRow) {
   const { id, hotelName, roomTypeName, checkIn, checkOut, partySize, nightlyRatePaise } = row;
@@ -43,24 +45,6 @@ function isBeforeCheckIn(checkIn: string, timeZone: string | null, now: Date) {
   return timeZone !== null && hotelCalendarDate(now, timeZone) < checkIn;
 }
 
-function hasRoomOnEveryNight(dates: BookingDates, stays: BookingDates[], capacity: number) {
-  const changesByDay = new Map<string, number>();
-  for (const stay of stays) {
-    const start = stay.checkIn > dates.checkIn ? stay.checkIn : dates.checkIn;
-    const end = stay.checkOut < dates.checkOut ? stay.checkOut : dates.checkOut;
-    changesByDay.set(start, (changesByDay.get(start) ?? 0) + 1);
-    changesByDay.set(end, (changesByDay.get(end) ?? 0) - 1);
-  }
-
-  // Check-ins and check-outs on the same date change occupancy together.
-  let occupied = 0;
-  for (const day of [...changesByDay.keys()].sort()) {
-    occupied += changesByDay.get(day) ?? 0;
-    if (occupied >= capacity) return false;
-  }
-  return true;
-}
-
 export function createBookingService(db: Database, now: () => Date) {
   return {
     async checkoutRoom(roomTypeId: string) {
@@ -86,8 +70,8 @@ export function createBookingService(db: Database, now: () => Date) {
           throw new HttpError(409, "The nightly rate changed. Review the updated price before booking.");
         }
 
-        const overlapping = await findOverlappingBookings(tx, input.roomTypeId, input);
-        if (!hasRoomOnEveryNight(input, overlapping, room.capacity)) {
+        const overlapping = await findConfirmedRoomBookings(tx, input.roomTypeId, input);
+        if (peakRoomOccupancy([...overlapping, input]) > room.capacity) {
           throw new HttpError(409, "This Room Type is sold out for at least one of those nights. Try different dates or another room.");
         }
 

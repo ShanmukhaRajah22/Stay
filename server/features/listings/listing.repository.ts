@@ -1,5 +1,5 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
-import type { SaveListingDraft } from "../../../shared/listings.ts";
+import type { PublishedRoomUpdate, SaveListingDraft } from "../../../shared/listings.ts";
 import type { Database, DatabaseTransaction } from "../../db/database.ts";
 import { hotelListing, listingPhoto, roomType } from "../../db/listing-schema.ts";
 
@@ -59,6 +59,10 @@ export async function updateDraft(tx: DatabaseTransaction, id: string, input: Sa
   }
 }
 
+export async function updateRoomType(tx: DatabaseTransaction, id: string, input: PublishedRoomUpdate) {
+  await tx.update(roomType).set(input).where(eq(roomType.id, id));
+}
+
 export async function insertPhoto(tx: DatabaseTransaction, values: typeof listingPhoto.$inferInsert) {
   const [photo] = await tx.insert(listingPhoto).values(values).returning({ id: listingPhoto.id });
   return photo;
@@ -90,4 +94,8 @@ export async function setMissingTimeZone(db: Database, id: string, timeZone: str
 
 export async function markPublished(tx: DatabaseTransaction, id: string) {
   await tx.update(hotelListing).set({ status: "published" }).where(eq(hotelListing.id, id));
+}
+
+export async function markArchived(tx: DatabaseTransaction, id: string) {
+  await tx.update(hotelListing).set({ status: "archived" }).where(eq(hotelListing.id, id));
 }

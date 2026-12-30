@@ -3,6 +3,7 @@ import { hotelTimeZone } from "./stay-dates.ts";
 
 export const listingName = z.string().trim().min(1, "Enter the hotel name.").max(120);
 export const createListingDraft = z.object({ name: listingName }).strict();
+export const listingStatuses = ["draft", "published", "archived"] as const;
 
 export const amenities = {
   wifi: "Wi-Fi", parking: "Parking", breakfast: "Breakfast", pool: "Swimming pool",
@@ -25,6 +26,10 @@ export const roomTypeFields = z.object({
   nightlyRatePaise: z.number().int().min(1).max(maxNightlyRatePaise),
   beachView: z.boolean(),
 }).strict();
+export const updatePublishedRoom = roomTypeFields.pick({ nightlyRatePaise: true }).extend({
+  capacity: roomTypeFields.shape.capacity.min(minRoomCapacity, `Offer at least ${minRoomCapacity} rooms for each Room Type.`),
+}).partial().refine((input) => input.capacity !== undefined || input.nightlyRatePaise !== undefined,
+  "Change the Room Capacity or Nightly Rate.");
 
 const amenityList = z.array(z.enum(Object.keys(amenities) as (keyof typeof amenities)[])).max(Object.keys(amenities).length);
 const roomTypeList = z.array(roomTypeFields).max(maxRoomTypes);
@@ -39,7 +44,7 @@ export const saveListingDraft = z.object({
 }).strict();
 
 export const listingSummary = z.object({
-  id: z.uuid(), name: z.string(), status: z.enum(["draft", "published"]), city: z.string(), address: z.string(), coverUrl: z.url().nullable(),
+  id: z.uuid(), name: z.string(), status: z.enum(listingStatuses), city: z.string(), address: z.string(), coverUrl: z.url().nullable(),
 });
 export const listingPhotoView = z.object({
   id: z.uuid(),
@@ -54,4 +59,5 @@ export type MapPin = z.infer<typeof mapPin>;
 export type ListingSummary = z.infer<typeof listingSummary>;
 export type ListingDetail = z.infer<typeof listingDetail>;
 export type RoomTypeFields = z.infer<typeof roomTypeFields>;
+export type PublishedRoomUpdate = z.infer<typeof updatePublishedRoom>;
 export type SaveListingDraft = z.infer<typeof saveListingDraft>;

@@ -1,6 +1,6 @@
 import type { ErrorRequestHandler, RequestHandler } from "express";
 import { z } from "zod";
-import { createListingDraft, photoTypes, saveListingDraft } from "../../../shared/listings.ts";
+import { createListingDraft, photoTypes, saveListingDraft, updatePublishedRoom } from "../../../shared/listings.ts";
 import type { ListingDetail } from "../../../shared/listings.ts";
 import { hotelTimeZone } from "../../../shared/stay-dates.ts";
 import { HttpError } from "../../http/http-error.ts";
@@ -95,7 +95,19 @@ export function createListingController(service: ReturnType<typeof createListing
     response.json({ id, status: "published" });
   };
 
-  return { list, detail, createDraft, saveDraft, uploadPhoto, previewPhoto, removePhoto, configureTimeZone, publish };
+  const updateRoom: RequestHandler = async (request, response) => {
+    const id = listingId(request.params.id);
+    const roomId = uuidParam(request.params.roomId, "Room Type not found on this Hotel Listing.");
+    await service.updatePublishedRoom(id, roomId, readInput(updatePublishedRoom, request.body));
+    response.status(204).end();
+  };
+
+  const archive: RequestHandler = async (request, response) => {
+    await service.archive(listingId(request.params.id));
+    response.status(204).end();
+  };
+
+  return { list, detail, createDraft, saveDraft, uploadPhoto, previewPhoto, removePhoto, configureTimeZone, publish, updateRoom, archive };
 }
 
 export const handleListingError: ErrorRequestHandler = (error: unknown, _request, response, next) => {

@@ -1,16 +1,20 @@
 import { maxRoomTypes, minRoomCapacity, minRoomTypes, photosPerListing } from "../../../shared/listings.ts";
-import type { SaveListingDraft } from "../../../shared/listings.ts";
+import type { PublishedRoomUpdate, SaveListingDraft } from "../../../shared/listings.ts";
 import type { Database, DatabaseTransaction } from "../../db/database.ts";
+import { lockListingRoomTypes, lockRoomType } from "../../db/room-inventory.ts";
 import { HttpError } from "../../http/http-error.ts";
+import { findConfirmedRoomBookings } from "../bookings/booking.repository.ts";
+import { peakRoomOccupancy } from "../bookings/room-occupancy.ts";
 import type { ListingImages } from "./listing-images.ts";
 import {
   deletePhoto, findListing, findPhoto, insertDraft, insertPhoto, listPhotos, listRoomTypes, listSummaries,
-  lockListing, markPublished, referencesAsset, setMissingTimeZone, updateDraft,
+  lockListing, markArchived, markPublished, referencesAsset, setMissingTimeZone, updateDraft, updateRoomType,
 } from "./listing.repository.ts";
 import type { ListingAudience, ListingRow } from "./listing.repository.ts";
 
 function assertDraft(listing: ListingRow | undefined) {
   if (!listing) throw new HttpError(404, "Hotel Listing not found.");
+  if (listing.status === "archived") throw new HttpError(409, "This Hotel Listing is archived.");
   if (listing.status !== "draft") throw new HttpError(409, "This Hotel Listing is already published.");
   return listing;
 }
@@ -97,6 +101,36 @@ export function createListingService(db: Database, images?: ListingImages) {
     async configureTimeZone(id: string, timeZone: string) {
       const saved = await setMissingTimeZone(db, id, timeZone);
       if (!saved) throw new HttpError(409, "This Hotel Listing does not need a time zone set here.");
+    },
+
+    updatePublishedRoom(id: string, roomId: string, input: PublishedRoomUpdate) {
+      return db.transaction(async (tx) => {
+        const room = await lockRoomType(tx, roomId);
+        if (!room || room.listingId !== id.toLowerCase()) throw new HttpError(404, "Room Type not found on this Hotel Listing.");
+
+        const listing = await findListing(tx, id, "site-admin");
+        if (listing?.status !== "published") throw new HttpError(409, "Only published Hotel Listings can use this Room Type editor.");
+        if (input.capacity !== undefined && input.capacity < room.capacity) {
+          const bookings = await findConfirmedRoomBookings(tx, roomId);
+          if (peakRoomOccupancy(bookings) > input.capacity) {
+            throw new HttpError(409, "That capacity is too low for at least one night with confirmed Bookings.");
+          }
+        }
+        await updateRoomType(tx, roomId, input);
+      }, { isolationLevel: "read committed" });
+    },
+
+    archive(id: string) {
+      return db.transaction(async (tx) => {
+        const listing = await lockListing(tx, id);
+        if (!listing) throw new HttpError(404, "Hotel Listing not found.");
+        if (listing.status === "archived") return;
+        if (listing.status !== "published") throw new HttpError(409, "Publish this Hotel Listing before archiving it.");
+
+        // A checkout waiting for one of these locks will see the archived status before it can book.
+        await lockListingRoomTypes(tx, id);
+        await markArchived(tx, id);
+      }, { isolationLevel: "read committed" });
     },
 
     publish(id: string) {

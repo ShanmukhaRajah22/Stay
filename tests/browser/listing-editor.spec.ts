@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { startStayTestSite, testPhoto } from "../stay-test-site.ts";
 
-test("a Site Admin saves a draft, then publishes it from the listing editor", async ({ page }) => {
+test("a Site Admin saves a draft, publishes it, updates a Room Type, and archives it", async ({ page }) => {
   const databaseUrl = process.env.TEST_DATABASE_URL;
   assert.ok(databaseUrl, "Set TEST_DATABASE_URL to a separate PostgreSQL test database.");
   const site = await startStayTestSite(databaseUrl, { clientDirectory: resolve("client/dist") });
@@ -42,11 +42,36 @@ test("a Site Admin saves a draft, then publishes it from the listing editor", as
     await expect(page.getByText("Draft saved.")).toBeVisible();
     await page.reload();
     await expect(page.getByLabel("Address", { exact: true })).toHaveValue("12 Bay Road");
+    const adminUrl = page.url();
     await page.getByRole("button", { name: "Publish listing" }).click();
 
     await expect(page.getByRole("heading", { name: hotel })).toBeVisible();
     await expect(page.getByRole("img", { name: `${hotel}, photo 1` })).toBeVisible();
     await expect(page.getByRole("link", { name: "Reserve Standard" })).toBeVisible();
+    const publicUrl = page.url();
+
+    await page.goto(adminUrl);
+    const standard = page.getByRole("group", { name: "Standard", exact: true });
+    await standard.getByLabel("Nightly rate (₹)").fill("4200.50");
+    await standard.getByLabel("Rooms of this type").fill("12");
+    await standard.getByRole("button", { name: "Save changes" }).click();
+    await expect(standard.getByRole("status")).toHaveText("Room Type updated.");
+    await page.reload();
+    await expect(standard.getByLabel("Nightly rate (₹)")).toHaveValue("4200.5");
+    await expect(standard.getByLabel("Rooms of this type")).toHaveValue("12");
+
+    const archiveTrigger = page.getByRole("button", { name: "Archive listing" });
+    await archiveTrigger.click();
+    const confirmation = page.getByRole("alertdialog", { name: "Archive this hotel listing?" });
+    await expect(confirmation.getByRole("button", { name: "Cancel" })).toBeFocused();
+    await confirmation.getByRole("button", { name: "Cancel" }).click();
+    await expect(archiveTrigger).toBeFocused();
+    await archiveTrigger.click();
+    await confirmation.getByRole("button", { name: "Archive listing" }).click();
+    await expect(page.getByText("Archived", { exact: true })).toBeVisible();
+
+    await page.goto(publicUrl);
+    await expect(page.getByRole("heading", { name: "Hotel listing not found" })).toBeVisible();
   } finally {
     await site.close();
   }

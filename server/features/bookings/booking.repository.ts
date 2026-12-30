@@ -37,14 +37,10 @@ export async function findGuestCheckout(db: BookingReader, guestId: string, chec
   return existing;
 }
 
-export async function lockRoomType(tx: DatabaseTransaction, id: string) {
-  await tx.select({ id: roomType.id }).from(roomType).where(eq(roomType.id, id)).for("update");
-}
-
-export function findOverlappingBookings(tx: DatabaseTransaction, roomTypeId: string, dates: BookingDates) {
+export function findConfirmedRoomBookings(tx: DatabaseTransaction, roomTypeId: string, dates?: BookingDates) {
+  const overlaps = dates && and(lt(booking.checkIn, dates.checkOut), gt(booking.checkOut, dates.checkIn));
   return tx.select({ checkIn: booking.checkIn, checkOut: booking.checkOut }).from(booking)
-    .where(and(eq(booking.roomTypeId, roomTypeId), isNull(booking.cancelledAt),
-      lt(booking.checkIn, dates.checkOut), gt(booking.checkOut, dates.checkIn)));
+    .where(and(eq(booking.roomTypeId, roomTypeId), isNull(booking.cancelledAt), overlaps));
 }
 
 export async function insertBooking(tx: DatabaseTransaction, values: typeof booking.$inferInsert) {

@@ -78,6 +78,95 @@ test("two Guests competing for the last room produce just one confirmed Booking"
   assert.equal(adjacent.status, 201);
 });
 
+test("changing a Nightly Rate updates new checkouts and preserves the confirmed price", async () => {
+  const { hotelId, roomTypeId } = await site.publishHotel(adminCookie);
+  const oldInput = reservation(roomTypeId);
+  const confirmed = await site.api("/api/bookings", "POST", firstGuest, oldInput);
+  assert.equal(confirmed.status, 201);
+  const { id } = await confirmed.json();
+
+  const updatePath = `/api/admin/listings/${hotelId}/room-types/${roomTypeId}`;
+  const newRate = { nightlyRatePaise: 510075 };
+  assert.equal((await site.api(updatePath, "PATCH", firstGuest, newRate)).status, 403);
+  assert.equal((await site.api(updatePath, "PATCH", adminCookie, newRate)).status, 204);
+
+  const existing = await site.api(`/api/bookings/${id}`, "GET", firstGuest);
+  assert.equal((await existing.json()).totalPaise, 750100);
+  const quote = await site.api(`/api/bookings/checkout/${roomTypeId}`, "GET", secondGuest);
+  assert.equal((await quote.json()).nightlyRatePaise, 510075);
+
+  assert.equal((await site.api("/api/bookings", "POST", secondGuest, reservation(roomTypeId))).status, 409);
+  const newBooking = await site.api("/api/bookings", "POST", secondGuest,
+    reservation(roomTypeId, { expectedNightlyRatePaise: 510075 }));
+  assert.equal(newBooking.status, 201);
+  assert.equal((await newBooking.json()).totalPaise, 1020150);
+});
+
+test("a capacity edit honors confirmed nights, cancellations, and a concurrent Booking", async () => {
+  const { hotelId, roomTypeId } = await site.publishHotel(adminCookie);
+  const path = `/api/admin/listings/${hotelId}/room-types/${roomTypeId}`;
+  const editCapacity = (capacity: number, rate?: number) => site.api(path, "PATCH", adminCookie, {
+    capacity, ...(rate === undefined ? {} : { nightlyRatePaise: rate }),
+  });
+  const book = (overrides: object = {}) => site.api("/api/bookings", "POST", firstGuest, reservation(roomTypeId, overrides));
+
+  assert.equal((await editCapacity(9)).status, 400);
+  assert.equal((await editCapacity(11)).status, 204);
+  for (let occupied = 0; occupied < 10; occupied++) {
+    assert.equal((await book()).status, 201);
+  }
+  const extra = await book({ checkIn: "2030-01-13", checkOut: "2030-01-15" });
+  assert.equal(extra.status, 201);
+  const extraId = (await extra.json()).id;
+
+  const rejected = await editCapacity(10, 500000);
+  assert.equal(rejected.status, 409);
+  assert.match((await rejected.json()).message, /confirmed bookings/i);
+  assert.equal((await site.api(`/api/bookings/${extraId}/cancel`, "POST", firstGuest)).status, 200);
+  assert.equal((await book({ checkIn: "2030-01-14", checkOut: "2030-01-15" })).status, 201);
+
+  const [edit, newBooking] = await Promise.all([editCapacity(10), book()]);
+  assert.ok(
+    (edit.status === 204 && newBooking.status === 409) || (edit.status === 409 && newBooking.status === 201),
+    `Expected only one competing request to succeed. Edit ${edit.status}, Booking ${newBooking.status}.`,
+  );
+  const listing = await (await site.api(`/api/listings/${hotelId}`)).json();
+  assert.equal(listing.roomTypes[0].capacity, edit.status === 204 ? 10 : 11);
+  assert.equal(listing.roomTypes[0].nightlyRatePaise, 375050);
+});
+
+test("archiving removes a hotel from public browse while its Guests keep their Bookings", async () => {
+  const { hotelId, roomTypeId } = await site.publishHotel(adminCookie);
+  const input = reservation(roomTypeId);
+  const booking = await site.api("/api/bookings", "POST", firstGuest, input);
+  assert.equal(booking.status, 201);
+  const { id } = await booking.json();
+  const adminPath = `/api/admin/listings/${hotelId}`;
+  const archivePath = `${adminPath}/archive`;
+
+  assert.equal((await site.api(archivePath, "POST")).status, 401);
+  assert.equal((await site.api(archivePath, "POST", firstGuest)).status, 403);
+  assert.equal((await site.api(`/api/listings/${hotelId}`)).status, 200);
+  assert.equal((await site.api(archivePath, "POST", adminCookie)).status, 204);
+  assert.equal((await site.api(archivePath, "POST", adminCookie)).status, 204);
+
+  const adminListing = await site.api(adminPath, "GET", adminCookie);
+  assert.equal((await adminListing.json()).status, "archived");
+  assert.equal((await site.api(`/api/listings/${hotelId}`)).status, 404);
+  const publicListings: { id: string }[] = await (await site.api("/api/listings")).json();
+  assert.ok(!publicListings.some((listing) => listing.id === hotelId));
+  assert.equal((await site.api(`/api/bookings/checkout/${roomTypeId}`, "GET", secondGuest)).status, 404);
+  assert.equal((await site.api("/api/bookings", "POST", secondGuest, reservation(roomTypeId))).status, 404);
+
+  const replay = await site.api("/api/bookings", "POST", firstGuest, input);
+  assert.equal(replay.status, 200);
+  assert.equal((await replay.json()).id, id);
+  const detail = await site.api(`/api/bookings/${id}`, "GET", firstGuest);
+  assert.equal((await detail.json()).canCancel, true);
+  const history: { id: string }[] = await (await site.api("/api/bookings", "GET", firstGuest)).json();
+  assert.ok(history.some((entry) => entry.id === id));
+});
+
 test("check-outs release rooms for arrivals on the same night within a longer stay", async () => {
   const { roomTypeId } = await site.publishHotel(adminCookie);
   for (let occupied = 0; occupied < 8; occupied++) {

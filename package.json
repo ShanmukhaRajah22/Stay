@@ -19,6 +19,7 @@
     "admin:grant": "node --env-file-if-exists=.env server/grant-admin.ts"
   },
   "dependencies": {
+    "@radix-ui/react-alert-dialog": "^1.2.8",
     "@upstash/ratelimit": "^2.2.4",
     "@upstash/redis": "^1.41.1",
     "better-auth": "^1.7.32",
