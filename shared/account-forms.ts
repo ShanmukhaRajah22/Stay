@@ -20,3 +20,6 @@ export const signUpFields = z.object({
 export const signInFields = z.object({ email: accountEmail, password: z.string().min(1).max(accountLimits.maxPassword) });
 export const resetRequestFields = z.object({ email: accountEmail });
 export const resetPasswordFields = z.object({ token: z.string().min(1).max(512), newPassword });
+export const verificationCodeFields = z.object({ email: accountEmail, otp: z.string().regex(/^\d{6}$/, "Enter the six-digit code.") });
+export const verificationCodePath = "/email-otp/verify-email";
+export const resendCodePath = "/email-otp/send-verification-otp";

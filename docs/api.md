@@ -44,7 +44,7 @@ Better Auth endpoints under `/api/auth/` may return a library `code` alongside `
 
 ## Accounts and sessions
 
-Use verified email/password accounts. Registration requires a name of 1–100 characters, a valid email of up to 254 characters, and a password of 12–128 characters. Role assignment is separate from registration. Account mutations use Better Auth’s origin checks. The app uses same-origin callback URLs. Auth rate limits apply to sign-up, sign-in, verification resend, reset request, and reset submission.
+Use verified email/password accounts. Registration requires a name of 1–100 characters, a valid email of up to 254 characters, and a password of 12–128 characters. Role assignment is separate from registration. The app uses same-origin requests and callbacks. Auth rate limits apply to sign-up, sign-in, verification, resend, reset request, and reset submission. The local provider sends verification links. Neon Auth sends codes using the branch’s email provider.
 
 | Method and path | Input example | Success | Route-specific failures |
 | --- | --- | --- | --- |
@@ -56,6 +56,9 @@ Use verified email/password accounts. Registration requires a name of 1–100 ch
 | `POST /api/auth/request-password-reset` | `{"email":"anita@example.com","redirectTo":"/reset-password"}`. Supply `redirectTo` for the app flow. | `200` [Reset request response](#authentication-response-examples), including for an unknown email. | `400` invalid email, `403` rejected origin/redirect, `429`, `503`. |
 | `GET /api/auth/reset-password/:token` | `GET /api/auth/reset-password/example-token?callbackURL=%2Freset-password`. | `302` with `Location: /reset-password?token=example-token`. | Missing callback or invalid/expired token redirects with `error=INVALID_TOKEN`. Untrusted callback returns `403`. |
 | `POST /api/auth/reset-password` | `{"token":"example-token","newPassword":"new-example-password"}`. Put the token in the JSON body for Stay. | `200` `{"status":true}` and old sessions revoked. | `400` invalid, expired, or consumed token or invalid password, `403` rejected origin, `429`, `503`. |
+| `GET /api/auth/config` | Public; no query or body. | `200` `{"verification":"code"}` for Neon Auth, `{"verification":"link"}` for local auth. | — |
+| `POST /api/auth/email-otp/verify-email` | Neon Auth only. `{"email":"anita@example.com","otp":"123456"}` with same-origin `Origin`. | `200` with `status: true`, `token: null`, and the verified `user` under Stay’s branch policy. Sign in after verification. | `400` invalid or expired code or malformed body, `403` wrong origin, `404` unavailable in local mode, `413` over 8 KB, `429` limited, `503` limiter unavailable. |
+| `POST /api/auth/email-otp/send-verification-otp` | Neon Auth only. `{"email":"anita@example.com","type":"email-verification"}` with same-origin `Origin`. | `200` `{"success":true}` when Neon accepts the request. | `400` invalid input, `403` wrong origin, `404` unavailable in local mode, `413` over 8 KB, `429` limited, `503` limiter unavailable. |
 | `GET /api/session` | Session cookie; no query or body. | `200` `{"name":"Anita Patel","email":"anita@example.com","role":"guest"}`. Role is `guest` or `site-admin`. | `401` no valid session. |
 | `GET /api/admin/access` | Site Admin session cookie; no query or body. | `204` empty body. | `401` no session, `403` caller is a guest. |
 

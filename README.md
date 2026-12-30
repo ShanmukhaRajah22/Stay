@@ -28,11 +28,27 @@ npm run dev
 
 Open [the local app](http://127.0.0.1:5173). `APP_ORIGIN` must match the browser origin. Vite forwards `/api` to Express. The demo seed is optional and accepts only the local `stay` database. It adds 24 fictional hotels in Panjim, Kochi, Jaipur, and Puducherry, each with three bundled photos, two or three room types, and two labeled sample reviews. You can rerun it to fill in missing sample data without duplicating those rows.
 
+### Run with Neon
+
+`neon.ts` declares Postgres and Managed Better Auth. `neon deploy` provisions the services for the linked branch and writes the Neon settings into `.env` when that file exists. Stay keeps Drizzle and its `pg` pool. Application traffic uses the pooled `DATABASE_URL`; `npm run db:migrate` uses `DATABASE_URL_UNPOOLED` when present. Keep `TEST_DATABASE_URL` pointed at a separate test database.
+
+Set `NEON_AUTH_COOKIE_SECRET` to a unique random string of at least 32 characters when `NEON_AUTH_BASE_URL` is present. You can generate it with the same `node` command in the quick start. The Express API proxies the supported auth requests through the Neon SDK and checks the managed session before it reads a guest’s bookings or grants access to the listing editor. It stores a separate Stay profile for each managed identity, preserving the app’s ownership and role rules. Existing local accounts and bookings live in their original database.
+
+Use the branch’s email-code verification mode with shared SMTP for development. For a public deployment, register the HTTPS app origin in Neon’s trusted domains and configure production SMTP for Neon Auth separately from Stay’s Resend booking emails. [Neon connection methods](https://neon.com/docs/connect/choose-connection) · [Auth production checklist](https://neon.com/docs/auth/production-checklist)
+
+```bash
+npm run db:migrate
+npm run build
+npm start
+```
+
+`npm start` serves the built frontend and API from Express. For local use, set `APP_ORIGIN` to the host and port you open, for example `http://localhost:3000`. The local demo data remains available when you use the local database configuration.
+
 ## Product walkthrough
 
 ### Accounts and authentication
 
-Open **Account → Create an account**. Verify your email, then sign in to use **My bookings**. A new account gets the `guest` role. Sign-in creates a Better Auth session cookie. **Forgot your password?** sends a single-use link, and setting a new password revokes existing sessions. When Resend is unset in development, open the newest message in `.local-mail/` and follow its link. For the request and response contracts, see [Accounts and sessions](docs/api.md#accounts-and-sessions).
+Open **Account → Create an account**. Verify your email, then sign in to use **My bookings**. A new account gets the `guest` role. Sign-in creates a session cookie. With Neon Auth, enter the code from your email on **Verify your email**. With the local provider, follow the verification link. **Forgot your password?** sends a single-use link, and setting a new password revokes existing sessions. When local account emails use the development inbox, open the newest message in `.local-mail/`. See [Accounts and sessions](docs/api.md#accounts-and-sessions).
 
 | Sign in | Create an account |
 | --- | --- |
@@ -41,6 +57,8 @@ Open **Account → Create an account**. Verify your email, then sign in to use *
 | ![Password reset request form](docs/images/forgot-password.webp) | ![Set a new password form](docs/images/reset-password.webp) |
 
 ![Account page with guest details, bookings and sign-out](docs/images/account.webp)
+
+![Neon Auth email verification form with a six-digit code field](docs/images/neon-verify-email.webp)
 
 ### Browse and filter hotels
 
@@ -82,7 +100,7 @@ Open **Account → My bookings** to see the confirmation or cancel before the lo
 
 ### Create and manage listings
 
-Verify the admin account first, then grant its role from a trusted terminal with database access. Set the three Cloudinary variables to enable uploads.
+Verify the admin account and sign in once, then grant its role from a trusted terminal with database access. Set the three Cloudinary variables to enable uploads.
 
 ```bash
 npm run admin:grant -- admin@example.com
@@ -156,11 +174,11 @@ Stay/
 
 ## API endpoints
 
-The tables in the [API reference](docs/api.md) document all 33 explicit endpoints, including HTTP methods, authentication, inputs, success bodies, and specific errors. The examples show path and query parameters, raw image uploads, redirects, and JSON request and response types.
+The tables in the [API reference](docs/api.md) document all 36 explicit endpoints, including HTTP methods, authentication, inputs, success bodies, and specific errors. The examples show path and query parameters, raw image uploads, redirects, and JSON request and response types.
 
 | Group | Routes |
 | --- | --- |
-| [Accounts and sessions](docs/api.md#accounts-and-sessions) | `POST /api/auth/sign-up/email`, `POST /api/auth/sign-in/email`, `POST /api/auth/sign-out`, `POST /api/auth/send-verification-email`, `GET /api/auth/verify-email`, `POST /api/auth/request-password-reset`, `GET /api/auth/reset-password/:token`, `POST /api/auth/reset-password`, `GET /api/session`, `GET /api/admin/access` |
+| [Accounts and sessions](docs/api.md#accounts-and-sessions) | `POST /api/auth/sign-up/email`, `POST /api/auth/sign-in/email`, `POST /api/auth/sign-out`, `POST /api/auth/send-verification-email`, `GET /api/auth/verify-email`, `POST /api/auth/request-password-reset`, `GET /api/auth/reset-password/:token`, `POST /api/auth/reset-password`, `GET /api/auth/config`, `POST /api/auth/email-otp/verify-email`, `POST /api/auth/email-otp/send-verification-otp`, `GET /api/session`, `GET /api/admin/access` |
 | [Public listings and reviews](docs/api.md#public-listings-and-reviews) | `GET /api/listings`, `GET /api/listings/:id`, `GET /api/listings/:id/reviews`, `POST /api/listings/:id/reviews` |
 | [Site Admin listings](docs/api.md#site-admin-listings) | `GET /api/admin/listings`, `POST /api/admin/listings`, `GET /api/admin/listings/:id`, `PUT /api/admin/listings/:id`, `POST /api/admin/listings/:id/photos`, `GET /api/admin/listings/:id/photos/:photoId/preview`, `DELETE /api/admin/listings/:id/photos/:photoId`, `PATCH /api/admin/listings/:id/time-zone`, `PATCH /api/admin/listings/:id/room-types/:roomTypeId`, `POST /api/admin/listings/:id/publish`, `POST /api/admin/listings/:id/archive` |
 | [Bookings](docs/api.md#bookings) | `GET /api/bookings/checkout/:roomTypeId`, `POST /api/bookings`, `GET /api/bookings`, `GET /api/bookings/:id`, `POST /api/bookings/:id/cancel` |

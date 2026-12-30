@@ -5,6 +5,7 @@ import { createAuth } from "./features/accounts/auth.ts";
 import { createAccountController } from "./features/accounts/account.controller.ts";
 import type { CheckAuthLimit } from "./features/accounts/account.controller.ts";
 import { registerAccountRoutes } from "./features/accounts/account.routes.ts";
+import { createNeonAccountAuth } from "./features/accounts/neon-auth.ts";
 import type { ErrorRequestHandler, RequestHandler } from "express";
 import { adminListingRoutes, publicListingRoutes } from "./features/listings/listing.routes.ts";
 import { createListingController } from "./features/listings/listing.controller.ts";
@@ -25,6 +26,7 @@ import type { DiagnosticSinks } from "./http/request-diagnostics.ts";
 import type { SendEmail } from "./integrations/email.ts";
 
 type AppOptions = Parameters<typeof createAuth>[0] & {
+  neonAuth?: { baseUrl: string; cookieSecret: string };
   checkAuthLimit: CheckAuthLimit;
   trustProxyHops?: number;
   clientDirectory?: string;
@@ -50,7 +52,8 @@ export function createApp(options: AppOptions) {
     referrerPolicy: { policy: "strict-origin-when-cross-origin" },
   }));
 
-  const accounts = createAccountController(createAuth(options), options.checkAuthLimit);
+  const auth = options.neonAuth ? createNeonAccountAuth(options.db, options.origin, options.neonAuth) : createAuth(options);
+  const accounts = createAccountController(auth, options.checkAuthLimit);
   registerAccountRoutes(app, accounts);
 
   const listings = createListingController(createListingService(options.db, options.listingImages));

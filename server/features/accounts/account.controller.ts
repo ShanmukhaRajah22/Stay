@@ -1,16 +1,10 @@
-import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import type { Request, RequestHandler, Response } from "express";
-import type { createAuth } from "./auth.ts";
+import type { AccountAuth } from "./account-auth.ts";
 
 export type CheckAuthLimit = (key: string) => Promise<{ success: boolean; reset: number }>;
 
-export function createAccountController(auth: ReturnType<typeof createAuth>, checkAuthLimit: CheckAuthLimit) {
-  const handleAuth = toNodeHandler(auth);
-
-  async function readAccount(request: Request) {
-    const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
-    return session?.user;
-  }
+export function createAccountController(auth: AccountAuth, checkAuthLimit: CheckAuthLimit) {
+  const { handleAuth, readAccount, verification } = auth;
 
   async function requireAccount(request: Request, response: Response) {
     response.set("Cache-Control", "no-store");
@@ -53,5 +47,5 @@ export function createAccountController(auth: ReturnType<typeof createAuth>, che
     }
   };
 
-  return { handleAuth, readAccount, requireAccount, requireSiteAdmin, session, rateLimit };
+  return { handleAuth, readAccount, requireAccount, requireSiteAdmin, session, rateLimit, verification };
 }

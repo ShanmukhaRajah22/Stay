@@ -13,6 +13,10 @@ export function readDatabaseUrl() {
   return z.object({ DATABASE_URL: databaseUrl }).parse(process.env).DATABASE_URL;
 }
 
+export function readMigrationDatabaseUrl() {
+  return process.env.DATABASE_URL_UNPOOLED ? databaseUrl.parse(process.env.DATABASE_URL_UNPOOLED) : readDatabaseUrl();
+}
+
 export function readAppEnvironment(environment: NodeJS.ProcessEnv = process.env) {
   const production = environment.NODE_ENV === "production";
   const env = z.object({
@@ -22,6 +26,8 @@ export function readAppEnvironment(environment: NodeJS.ProcessEnv = process.env)
       return url.origin === value && (url.protocol === "https:" || (!production && url.protocol === "http:"));
     }, "Use the browser origin, with no trailing slash. Production requires HTTPS."),
     BETTER_AUTH_SECRET: z.string().min(32),
+    NEON_AUTH_BASE_URL: z.url({ protocol: /^https$/ }).optional(),
+    NEON_AUTH_COOKIE_SECRET: z.string().min(32).optional(),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     HOST: z.string().default("127.0.0.1"),
     TRUST_PROXY_HOPS: z.coerce.number().int().nonnegative().default(0),
@@ -36,6 +42,10 @@ export function readAppEnvironment(environment: NodeJS.ProcessEnv = process.env)
     CLOUDINARY_API_KEY: z.string().min(1).optional(),
     CLOUDINARY_API_SECRET: z.string().min(1).optional(),
   }).parse(environment);
+
+  if (env.NEON_AUTH_BASE_URL && !env.NEON_AUTH_COOKIE_SECRET) {
+    throw new Error("Set NEON_AUTH_COOKIE_SECRET when using Neon Auth.");
+  }
 
   if ((production || env.RESEND_API_KEY || env.EMAIL_FROM) && (!env.RESEND_API_KEY || !env.EMAIL_FROM)) {
     throw new Error("Set both RESEND_API_KEY and EMAIL_FROM to send real email.");

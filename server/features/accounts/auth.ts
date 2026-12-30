@@ -1,10 +1,12 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { APIError, createAuthMiddleware } from "better-auth/api";
+import { fromNodeHeaders, toNodeHandler } from "better-auth/node";
 import type { ZodType } from "zod";
 import { accountLimits, accountPaths, accountRoles, resetPasswordFields, resetRequestFields, signInFields, signUpFields } from "../../../shared/account-forms.ts";
 import type { Database } from "../../db/database.ts";
 import * as schema from "../../db/schema.ts";
+import type { AccountAuth } from "./account-auth.ts";
 
 export type AccountEmail = { to: string; subject: string; link: string };
 
@@ -23,13 +25,13 @@ const authForms = new Map<string, ZodType>([
   [accountPaths.reset, resetPasswordFields],
 ]);
 
-export function createAuth({ db, origin, authSecret, sendEmail, localAuthLimits = false }: AuthOptions) {
+export function createAuth({ db, origin, authSecret, sendEmail, localAuthLimits = false }: AuthOptions): AccountAuth {
   function deliverAccountEmail(email: AccountEmail) {
     // A mail provider round trip would reveal whether the address has an account.
     void sendEmail(email).catch(() => console.error("Account email delivery failed."));
   }
 
-  return betterAuth({
+  const auth = betterAuth({
     appName: "Stay",
     baseURL: origin,
     secret: authSecret,
@@ -71,4 +73,12 @@ export function createAuth({ db, origin, authSecret, sendEmail, localAuthLimits 
     // Unexpected library errors reach Express, which logs and returns a safe message.
     onAPIError: { throw: true },
   });
+  return {
+    verification: "link",
+    handleAuth: toNodeHandler(auth),
+    async readAccount(request) {
+      const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
+      if (session) return { ...session.user, role: session.user.role ?? "guest" };
+    },
+  };
 }

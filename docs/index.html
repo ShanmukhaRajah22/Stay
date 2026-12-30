@@ -62,9 +62,18 @@ npm run db:seed:demo
 npm run dev
 </code></pre>
 <p>Open <a href="http://127.0.0.1:5173">the local app</a>. <code>APP_ORIGIN</code> must match the browser origin. Vite forwards <code>/api</code> to Express. The demo seed is optional and accepts only the local <code>stay</code> database. It adds 24 fictional hotels in Panjim, Kochi, Jaipur, and Puducherry, each with three bundled photos, two or three room types, and two labeled sample reviews. You can rerun it to fill in missing sample data without duplicating those rows.</p>
+<h3 id="run-with-neon">Run with Neon</h3>
+<p><code>neon.ts</code> declares Postgres and Managed Better Auth. <code>neon deploy</code> provisions the services for the linked branch and writes the Neon settings into <code>.env</code> when that file exists. Stay keeps Drizzle and its <code>pg</code> pool. Application traffic uses the pooled <code>DATABASE_URL</code>; <code>npm run db:migrate</code> uses <code>DATABASE_URL_UNPOOLED</code> when present. Keep <code>TEST_DATABASE_URL</code> pointed at a separate test database.</p>
+<p>Set <code>NEON_AUTH_COOKIE_SECRET</code> to a unique random string of at least 32 characters when <code>NEON_AUTH_BASE_URL</code> is present. You can generate it with the same <code>node</code> command in the quick start. The Express API proxies the supported auth requests through the Neon SDK and checks the managed session before it reads a guest’s bookings or grants access to the listing editor. It stores a separate Stay profile for each managed identity, preserving the app’s ownership and role rules. Existing local accounts and bookings live in their original database.</p>
+<p>Use the branch’s email-code verification mode with shared SMTP for development. For a public deployment, register the HTTPS app origin in Neon’s trusted domains and configure production SMTP for Neon Auth separately from Stay’s Resend booking emails. <a href="https://neon.com/docs/connect/choose-connection">Neon connection methods</a> · <a href="https://neon.com/docs/auth/production-checklist">Auth production checklist</a></p>
+<pre><code class="language-bash">npm run db:migrate
+npm run build
+npm start
+</code></pre>
+<p><code>npm start</code> serves the built frontend and API from Express. For local use, set <code>APP_ORIGIN</code> to the host and port you open, for example <code>http://localhost:3000</code>. The local demo data remains available when you use the local database configuration.</p>
 <h2 id="product-walkthrough">Product walkthrough</h2>
 <h3 id="accounts-and-authentication">Accounts and authentication</h3>
-<p>Open <strong>Account → Create an account</strong>. Verify your email, then sign in to use <strong>My bookings</strong>. A new account gets the <code>guest</code> role. Sign-in creates a Better Auth session cookie. <strong>Forgot your password?</strong> sends a single-use link, and setting a new password revokes existing sessions. When Resend is unset in development, open the newest message in <code>.local-mail/</code> and follow its link. For the request and response contracts, see <a href="#accounts-and-sessions">Accounts and sessions</a>.</p>
+<p>Open <strong>Account → Create an account</strong>. Verify your email, then sign in to use <strong>My bookings</strong>. A new account gets the <code>guest</code> role. Sign-in creates a session cookie. With Neon Auth, enter the code from your email on <strong>Verify your email</strong>. With the local provider, follow the verification link. <strong>Forgot your password?</strong> sends a single-use link, and setting a new password revokes existing sessions. When local account emails use the development inbox, open the newest message in <code>.local-mail/</code>. See <a href="#accounts-and-sessions">Accounts and sessions</a>.</p>
 <table>
 <thead>
 <tr>
@@ -88,6 +97,7 @@ npm run dev
 </tbody>
 </table>
 <p><img src="images/account.webp" alt="Account page with guest details, bookings and sign-out" /></p>
+<p><img src="images/neon-verify-email.webp" alt="Neon Auth email verification form with a six-digit code field" /></p>
 <h3 id="browse-and-filter-hotels">Browse and filter hotels</h3>
 <p>Search by city or address, date range, party size, budget per night, amenities, or beach view. For example, <a href="http://127.0.0.1:5173/?location=Panjim&amp;amenity=wifi&amp;maxRate=10000">look for Panjim hotels with Wi-Fi under ₹10,000</a>. With both dates present, Stay checks inventory on every night. Without dates, it shows matching room types and prices. Each page shows up to nine hotels. The URL preserves filters and page number. See <a href="#search-and-ai">Search and AI</a>.</p>
 <p><img src="images/search.webp" alt="Search results with hotel cards and matching room types" /></p>
@@ -139,7 +149,7 @@ npm run dev
 </tbody>
 </table>
 <h3 id="create-and-manage-listings">Create and manage listings</h3>
-<p>Verify the admin account first, then grant its role from a trusted terminal with database access. Set the three Cloudinary variables to enable uploads.</p>
+<p>Verify the admin account and sign in once, then grant its role from a trusted terminal with database access. Set the three Cloudinary variables to enable uploads.</p>
 <pre><code class="language-bash">npm run admin:grant -- admin@example.com
 </code></pre>
 <p>Open <strong>Account → Site Admin</strong>. Create a draft, enter an address, drop a map pin or enter coordinates, and confirm its time zone. New drafts default to <code>Asia/Kolkata</code>. Add exactly three JPEG, PNG, or WebP images up to 5 MB each, and two to four room types, each with at least ten rooms. Draft photo previews require Site Admin access.</p>
@@ -200,7 +210,7 @@ npm run dev
 └── AGENTS.md                    Contributor workflow
 </code></pre>
 <h2 id="api-endpoints">API endpoints</h2>
-<p>The tables in the <a href="#stay-api-reference">API reference</a> document all 33 explicit endpoints, including HTTP methods, authentication, inputs, success bodies, and specific errors. The examples show path and query parameters, raw image uploads, redirects, and JSON request and response types.</p>
+<p>The tables in the <a href="#stay-api-reference">API reference</a> document all 36 explicit endpoints, including HTTP methods, authentication, inputs, success bodies, and specific errors. The examples show path and query parameters, raw image uploads, redirects, and JSON request and response types.</p>
 <table>
 <thead>
 <tr>
@@ -211,7 +221,7 @@ npm run dev
 <tbody>
 <tr>
   <td><a href="#accounts-and-sessions">Accounts and sessions</a></td>
-  <td><code>POST /api/auth/sign-up/email</code>, <code>POST /api/auth/sign-in/email</code>, <code>POST /api/auth/sign-out</code>, <code>POST /api/auth/send-verification-email</code>, <code>GET /api/auth/verify-email</code>, <code>POST /api/auth/request-password-reset</code>, <code>GET /api/auth/reset-password/:token</code>, <code>POST /api/auth/reset-password</code>, <code>GET /api/session</code>, <code>GET /api/admin/access</code></td>
+  <td><code>POST /api/auth/sign-up/email</code>, <code>POST /api/auth/sign-in/email</code>, <code>POST /api/auth/sign-out</code>, <code>POST /api/auth/send-verification-email</code>, <code>GET /api/auth/verify-email</code>, <code>POST /api/auth/request-password-reset</code>, <code>GET /api/auth/reset-password/:token</code>, <code>POST /api/auth/reset-password</code>, <code>GET /api/auth/config</code>, <code>POST /api/auth/email-otp/verify-email</code>, <code>POST /api/auth/email-otp/send-verification-otp</code>, <code>GET /api/session</code>, <code>GET /api/admin/access</code></td>
 </tr>
 <tr>
   <td><a href="#public-listings-and-reviews">Public listings and reviews</a></td>
@@ -300,13 +310,6 @@ NODE_ENV=production npm start
 </tr>
 </tbody>
 </table>
-<h2 id="read-the-dark-edition">Read the dark edition</h2>
-<p>Open <a href="#stay"><code>docs/index.html</code></a> in a browser from a checkout. It includes the walkthrough and full API reference on a black background. GitHub chooses the README background from your theme settings. <a href="https://docs.github.com/en/get-started/accessibility/managing-your-theme-settings">GitHub appearance settings</a></p>
-<p>To regenerate the offline page after editing Markdown, run the following from the repository root. This uses a separate Python environment for the documentation renderer.</p>
-<pre><code class="language-bash">python3 -m venv /tmp/stay-docs-venv
-/tmp/stay-docs-venv/bin/pip install 'mistune==3.1.4'
-/tmp/stay-docs-venv/bin/python docs/build-dark.py
-</code></pre>
 
 <h1 id="stay-api-reference">Stay API reference</h1>
 <p><a href="#stay">Back to the walkthrough</a></p>
@@ -384,7 +387,7 @@ NODE_ENV=production npm start
 </tbody>
 </table>
 <h2 id="accounts-and-sessions">Accounts and sessions</h2>
-<p>Use verified email/password accounts. Registration requires a name of 1–100 characters, a valid email of up to 254 characters, and a password of 12–128 characters. Role assignment is separate from registration. Account mutations use Better Auth’s origin checks. The app uses same-origin callback URLs. Auth rate limits apply to sign-up, sign-in, verification resend, reset request, and reset submission.</p>
+<p>Use verified email/password accounts. Registration requires a name of 1–100 characters, a valid email of up to 254 characters, and a password of 12–128 characters. Role assignment is separate from registration. The app uses same-origin requests and callbacks. Auth rate limits apply to sign-up, sign-in, verification, resend, reset request, and reset submission. The local provider sends verification links. Neon Auth sends codes using the branch’s email provider.</p>
 <table>
 <thead>
 <tr>
@@ -442,6 +445,24 @@ NODE_ENV=production npm start
   <td><code>{&quot;token&quot;:&quot;example-token&quot;,&quot;newPassword&quot;:&quot;new-example-password&quot;}</code>. Put the token in the JSON body for Stay.</td>
   <td><code>200</code> <code>{&quot;status&quot;:true}</code> and old sessions revoked.</td>
   <td><code>400</code> invalid, expired, or consumed token or invalid password, <code>403</code> rejected origin, <code>429</code>, <code>503</code>.</td>
+</tr>
+<tr>
+  <td><code>GET /api/auth/config</code></td>
+  <td>Public; no query or body.</td>
+  <td><code>200</code> <code>{&quot;verification&quot;:&quot;code&quot;}</code> for Neon Auth, <code>{&quot;verification&quot;:&quot;link&quot;}</code> for local auth.</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td><code>POST /api/auth/email-otp/verify-email</code></td>
+  <td>Neon Auth only. <code>{&quot;email&quot;:&quot;anita@example.com&quot;,&quot;otp&quot;:&quot;123456&quot;}</code> with same-origin <code>Origin</code>.</td>
+  <td><code>200</code> with <code>status: true</code>, <code>token: null</code>, and the verified <code>user</code> under Stay’s branch policy. Sign in after verification.</td>
+  <td><code>400</code> invalid or expired code or malformed body, <code>403</code> wrong origin, <code>404</code> unavailable in local mode, <code>413</code> over 8 KB, <code>429</code> limited, <code>503</code> limiter unavailable.</td>
+</tr>
+<tr>
+  <td><code>POST /api/auth/email-otp/send-verification-otp</code></td>
+  <td>Neon Auth only. <code>{&quot;email&quot;:&quot;anita@example.com&quot;,&quot;type&quot;:&quot;email-verification&quot;}</code> with same-origin <code>Origin</code>.</td>
+  <td><code>200</code> <code>{&quot;success&quot;:true}</code> when Neon accepts the request.</td>
+  <td><code>400</code> invalid input, <code>403</code> wrong origin, <code>404</code> unavailable in local mode, <code>413</code> over 8 KB, <code>429</code> limited, <code>503</code> limiter unavailable.</td>
 </tr>
 <tr>
   <td><code>GET /api/session</code></td>
