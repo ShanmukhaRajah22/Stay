@@ -1,7 +1,7 @@
 import { redirect } from "react-router-dom";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router-dom";
 import { z } from "zod";
-import { bookingDetail, bookingView, checkoutRoom, createBooking } from "../../../shared/bookings.ts";
+import { bookingDetail, bookingHistoryItem, bookingView, checkoutRoom, createBooking } from "../../../shared/bookings.ts";
 import { accountReturnPath } from "../../app/return-path.ts";
 import { apiErrorMessage, apiRequest, jsonRequest } from "../../lib/api.ts";
 
@@ -48,7 +48,7 @@ export async function confirmBooking({ params, request }: ActionFunctionArgs) {
 }
 
 export async function loadBookings({ request }: LoaderFunctionArgs) {
-  return z.array(bookingView).parse(await (await requireBookingSession(bookingsApi, request)).json());
+  return z.array(bookingHistoryItem).parse(await (await requireBookingSession(bookingsApi, request)).json());
 }
 
 export async function loadBooking({ params, request }: LoaderFunctionArgs) {

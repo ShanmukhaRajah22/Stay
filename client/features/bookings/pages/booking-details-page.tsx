@@ -21,12 +21,16 @@ export function BookingDetails() {
     </dl>
     {!cancelled && <p className="mb-5 text-sm text-stone-600">Pay the hotel separately.</p>}
     {result?.error && <FormMessage tone="error" className="mb-4">{result.error}</FormMessage>}
-    {booking.canCancel && <Form method="post" className="mb-5 grid gap-2">
+    {booking.canCancel && <Form id="cancel-booking" method="post" className="mb-5 grid gap-2">
       <p className="text-sm text-stone-600">You can cancel until the day before check-in at the hotel.</p>
       <button type="submit" disabled={pending} className="min-h-11 w-fit rounded-lg border border-red-200 px-4 py-2 text-sm font-semibold text-red-800 hover:bg-red-50 disabled:opacity-65">
         {pending ? "Cancelling…" : "Cancel booking"}
       </button>
     </Form>}
-    <Link to="/bookings" className={linkClass}>My bookings</Link>
+    {!cancelled && !booking.canCancel && <p className="mb-5 text-sm text-stone-600">Cancellation is open until the day before check-in at the hotel.</p>}
+    <div className="flex flex-wrap gap-4">
+      <Link to="/bookings" className={linkClass}>My bookings</Link>
+      {booking.reviewHotelId && <Link to={`/hotels/${booking.reviewHotelId}#reviews`} className={linkClass}>Review this hotel</Link>}
+    </div>
   </Card>;
 }

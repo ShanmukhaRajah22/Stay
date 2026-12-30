@@ -119,7 +119,7 @@ Use search to filter and paginate. The listing endpoints below give the publishe
 | `GET /api/listings` | Public; no query or body. | `200` array of [ListingSummary](#listing-response-examples); empty `[]` when no hotels are published. | — |
 | `GET /api/listings/:id` | Public; listing UUID. | `200` [ListingDetail](#listing-response-examples). | `404` invalid UUID, missing, draft, or archived listing. |
 | `GET /api/listings/:id/reviews` | Listing UUID; optional session cookie. | `200` [ListingReviews](#review-response-example), `Cache-Control: private, no-store`. | `404` invalid UUID or listing is missing or unpublished. |
-| `POST /api/listings/:id/reviews` | Listing UUID, account cookie and `Origin`. `{"rating":5,"comment":"The room was quiet and comfortable."}`. Rating is an integer 1–5 and comment is 1–1000 characters after trimming. | `201` `{"id":"c5e9962b-f1d5-4c64-b083-aaf46382ef5b"}`. | `400` malformed JSON, `401` no session, `403` wrong origin or no completed, non-cancelled stay, `404` unavailable listing, `409` already reviewed, `413` over 8 KB, `422` invalid input. |
+| `POST /api/listings/:id/reviews` | Listing UUID, account cookie and `Origin`. `{"rating":5,"comment":"The room was quiet and comfortable."}`. Rating is an integer 1–5 and comment is 1–1000 characters after trimming. | `201` `{"id":"c5e9962b-f1d5-4c64-b083-aaf46382ef5b"}`. A confirmed booking qualifies immediately. | `400` malformed JSON, `401` no session, `403` wrong origin or no confirmed booking, `404` unavailable listing, `409` already reviewed, `413` over 8 KB, `422` invalid input. |
 
 ### Listing response examples
 
@@ -166,7 +166,7 @@ Use search to filter and paginate. The listing endpoints below give the publishe
 
 ### Review response example
 
-**ListingReviews.** `average` is `null` when there are no verified reviews, even if sample entries exist. `viewer` is `sign-in`, `stay-required`, `eligible`, or `reviewed`. There are up to 12 recent entries, with verified reviews first. Public review entries omit guest identifiers and email addresses.
+**ListingReviews.** `average` is `null` when there are no verified reviews, even if sample entries exist. `viewer` is `sign-in`, `stay-required`, `eligible`, or `reviewed`. `stay-required` means the signed-in guest needs a confirmed booking. A guest’s review is visible only while they have a confirmed booking at the hotel. There are up to 12 recent entries, with verified reviews first. Public review entries omit guest identifiers and email addresses.
 
 ```json
 {
@@ -240,8 +240,8 @@ Every booking route needs an account cookie. The `POST` routes also need `Origin
 | --- | --- | --- | --- |
 | `GET /api/bookings/checkout/:roomTypeId` | Room type UUID; no query or body. | `200` [CheckoutRoom](#booking-examples), the current rate and hotel-local date. | `401` no session, `404` missing or unpublished room, `409` hotel has no time zone. |
 | `POST /api/bookings` | [CreateBooking input](#booking-examples) with a fresh `checkoutId` for a new checkout. | `201` [BookingView](#booking-examples). An exact retry by the same guest returns `200` with the existing booking. | `400` malformed JSON, `401` no session, `403` origin, `404` unavailable room, `409` sold out, rate changed, missing time zone, or the checkout ID is tied to different input, `413` over 8 KB, `422` invalid dates or party size. |
-| `GET /api/bookings` | Session cookie; no query or body. | `200` array of [BookingView](#booking-examples), including cancelled bookings; `[]` when none exist. | `401` no session. |
-| `GET /api/bookings/:id` | Booking UUID. | `200` [BookingView](#booking-examples) plus `canCancel: boolean`. | `401` no session, `404` missing or belongs to another guest. |
+| `GET /api/bookings` | Session cookie; no query or body. | `200` array of [BookingView](#booking-examples) entries with `canCancel: boolean`, including cancelled bookings. Returns `[]` when none exist. | `401` no session. |
+| `GET /api/bookings/:id` | Booking UUID. | `200` [BookingView](#booking-examples) plus `canCancel: boolean` and `reviewHotelId: string \| null`. | `401` no session, `404` missing or belongs to another guest. |
 | `POST /api/bookings/:id/cancel` | Booking UUID; no body. | `200` [BookingView](#booking-examples) with `status: "cancelled"`. A repeat before check-in returns the same cancelled record. | `401` no session, `403` origin, `404` missing or belongs to another guest, `409` cancellation window closed. |
 
 ### Booking examples
@@ -274,7 +274,7 @@ Every booking route needs an account cookie. The `POST` routes also need `Origin
 }
 ```
 
-**BookingView, `201` for a new booking.** Confirmation and cancellation use the same fields. Only the detail route adds `canCancel`.
+**BookingView, `201` for a new booking.** Confirmation and cancellation use the same fields. The history and detail routes add `canCancel`, which is true before the hotel’s check-in date for confirmed bookings. The detail route adds `reviewHotelId` when the booking is confirmed and the hotel is published.
 
 ```json
 {

@@ -45,6 +45,10 @@ function isBeforeCheckIn(checkIn: string, timeZone: string | null, now: Date) {
   return timeZone !== null && hotelCalendarDate(now, timeZone) < checkIn;
 }
 
+function bookingHistory(row: BookingRow, timeZone: string | null, now: Date) {
+  return { ...bookingSummary(row), canCancel: !row.cancelledAt && isBeforeCheckIn(row.checkIn, timeZone, now) };
+}
+
 export function createBookingService(db: Database, now: () => Date) {
   return {
     async checkoutRoom(roomTypeId: string) {
@@ -106,13 +110,14 @@ export function createBookingService(db: Database, now: () => Date) {
     },
 
     async list(guestId: string) {
-      return (await listGuestBookings(db, guestId)).map(bookingSummary);
+      const date = now();
+      return (await listGuestBookings(db, guestId)).map(({ row, timeZone }) => bookingHistory(row, timeZone, date));
     },
 
     async detail(guestId: string, id: string) {
-      const { row, timeZone } = await ownedBooking(db, guestId, id);
-      const canCancel = !row.cancelledAt && isBeforeCheckIn(row.checkIn, timeZone, now());
-      return { ...bookingSummary(row), canCancel };
+      const { row, timeZone, hotelId, listingStatus } = await ownedBooking(db, guestId, id);
+      const reviewHotelId = !row.cancelledAt && listingStatus === "published" ? hotelId : null;
+      return { ...bookingHistory(row, timeZone, now()), reviewHotelId };
     },
   };
 }

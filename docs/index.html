@@ -43,7 +43,7 @@ td:has(img) img { width: 100%; }
 <div class="layout">
 <nav aria-label="Documentation contents"><a class="brand" href="#stay">Stay.</a><strong>Guide</strong><a href="#quick-start">Quick start</a><a href="#product-walkthrough">Product walkthrough</a><a href="#architecture">Architecture</a><a href="#file-structure">File structure</a><a href="#checks">Checks</a><a href="#bundled-photography">Bundled photography</a><strong>API reference</strong><a href="#conventions">Conventions</a><a href="#accounts-and-sessions">Accounts and sessions</a><a href="#public-listings-and-reviews">Public listings and reviews</a><a href="#site-admin-listings">Site Admin listings</a><a href="#bookings">Bookings</a><a href="#search-and-ai">Search and AI</a></nav>
 <main><h1 id="stay">Stay</h1>
-<p>Stay is a hotel discovery and booking app. Guests can compare room types, search in their own words, reserve a room, and review a completed stay. Site Admins manage hotel listings and inventory.</p>
+<p>Stay is a hotel discovery and booking app. Guests can compare room types, search in their own words, reserve a room, and review hotels they have booked. Site Admins manage hotel listings and inventory.</p>
 <p><a href="#quick-start">Quick start</a> · <a href="#app-urls">App URLs</a> · <a href="#product-walkthrough">Product walkthrough</a> · <a href="#architecture">Architecture</a> · <a href="#file-structure">File structure</a> · <a href="#api-endpoints">API endpoints</a> · <a href="#production-configuration">Deployment</a> · <a href="#checks">Checks</a> · <a href="#stay">Dark documentation</a></p>
 <p><img src="images/home.webp" alt="Stay homepage with hotel photography and standard search filters" /></p>
 <p><a href="images/home-mobile.webp">Mobile homepage</a> · <a href="images/footer.webp">Site footer</a></p>
@@ -172,7 +172,7 @@ APP_ORIGIN=http://localhost:3174 PORT=3174 npm start
 <p>Set <code>GROQ_API_KEY</code> and both Upstash settings to enable AI search. <code>openai/gpt-oss-20b</code> is the default. Set <code>GROQ_MODEL=openai/gpt-oss-120b</code> to use the larger model. The screenshot uses a controlled tool response so the flow can be reproduced independently of provider quota. <a href="https://console.groq.com/docs/tool-use/overview">Groq tool use</a> · <a href="https://console.groq.com/docs/rate-limits">Groq rate limits</a></p>
 <p><img src="images/ai-search.webp" alt="AI search composer with an editable prompt and a follow-up date request" /></p>
 <h3 id="hotel-details-and-reviews">Hotel details and reviews</h3>
-<p>Open a hotel to see its three photos, amenities, room types, prices, reviews, and an interactive Leaflet map using OpenStreetMap tiles. A signed-in guest can post one rating and written review per hotel on or after the checkout date in the hotel’s time zone. Cancelled stays do not qualify. The displayed count and average use verified guest reviews. The demo’s sample reviews are labeled. See <a href="#public-listings-and-reviews">Public listings and reviews</a>.</p>
+<p>Open a hotel to see its three photos, amenities, room types, prices, reviews, and an interactive Leaflet map using OpenStreetMap tiles. A signed-in guest can post one rating and written review per hotel as soon as they have a confirmed booking. Reviews stay public while that guest has at least one confirmed booking at the hotel. The count and average use reviews labeled <strong>Verified booking</strong>. The demo’s sample reviews are labeled separately. See <a href="#public-listings-and-reviews">Public listings and reviews</a>.</p>
 <p><img src="images/hotel.webp" alt="Hotel page with photo gallery and links to rooms, reviews and location" /></p>
 <table>
 <thead>
@@ -184,14 +184,14 @@ APP_ORIGIN=http://localhost:3174 PORT=3174 npm start
 <tbody>
 <tr>
   <td><img src="images/hotel-rooms.webp" alt="Room type cards with price, guest capacity and booking link" /></td>
-  <td><img src="images/reviews.webp" alt="Hotel reviews with verified total, sample labels and review sign-in link" /></td>
+  <td><img src="images/reviews.webp" alt="Review form available to a guest with a confirmed booking" /></td>
 </tr>
 </tbody>
 </table>
 <p><img src="images/hotel-map.webp" alt="Hotel location displayed on the interactive map" /></p>
 <h3 id="book-and-cancel-a-stay">Book and cancel a stay</h3>
 <p>Choose <strong>Reserve room</strong> for one room type. Sign in, enter check-in and checkout dates and the party size, then confirm the total. One booking reserves one room from that room type. The checkout date is excluded from the nights charged. The confirmed rate is stored with the booking. Payment is arranged separately with the hotel.</p>
-<p>Open <strong>Account → My bookings</strong> to see the confirmation or cancel before the local check-in date begins. The cancelled booking stays in your history and the nights can be reserved again. See <a href="#bookings">Booking API</a>.</p>
+<p>Open <strong>Account → My bookings</strong> and choose <strong>Cancel booking</strong> before the local check-in date begins. Confirm the cancellation on the booking page. The cancelled booking stays in your history and the nights can be reserved again. The booking page also links to the hotel’s review section. See <a href="#bookings">Booking API</a>.</p>
 <table>
 <thead>
 <tr>
@@ -209,7 +209,7 @@ APP_ORIGIN=http://localhost:3174 PORT=3174 npm start
   <td><strong>Cancellation</strong></td>
 </tr>
 <tr>
-  <td><img src="images/my-bookings.webp" alt="Guest booking history" /></td>
+  <td><img src="images/my-bookings.webp" alt="Guest booking history with a cancellation shortcut" /></td>
   <td><img src="images/booking-cancelled.webp" alt="Cancelled booking and its retained record" /></td>
 </tr>
 </tbody>
@@ -381,7 +381,7 @@ APP_ORIGIN=http://localhost:3174 PORT=3174 npm start
 </tr>
 <tr>
   <td><code>CLOUDINARY_CLOUD_NAME</code>, <code>CLOUDINARY_API_KEY</code>, <code>CLOUDINARY_API_SECRET</code></td>
-  <td>Optional group. All three are needed to upload listing photos.</td>
+  <td>Optional group. Use the Cloud Name shown on the Cloudinary dashboard and a key pair from that product environment. All three are needed to upload listing photos.</td>
 </tr>
 <tr>
   <td><code>SENTRY_DSN</code></td>
@@ -660,8 +660,8 @@ APP_ORIGIN=http://localhost:3174 PORT=3174 npm start
 <tr>
   <td><code>POST /api/listings/:id/reviews</code></td>
   <td>Listing UUID, account cookie and <code>Origin</code>. <code>{&quot;rating&quot;:5,&quot;comment&quot;:&quot;The room was quiet and comfortable.&quot;}</code>. Rating is an integer 1–5 and comment is 1–1000 characters after trimming.</td>
-  <td><code>201</code> <code>{&quot;id&quot;:&quot;c5e9962b-f1d5-4c64-b083-aaf46382ef5b&quot;}</code>.</td>
-  <td><code>400</code> malformed JSON, <code>401</code> no session, <code>403</code> wrong origin or no completed, non-cancelled stay, <code>404</code> unavailable listing, <code>409</code> already reviewed, <code>413</code> over 8 KB, <code>422</code> invalid input.</td>
+  <td><code>201</code> <code>{&quot;id&quot;:&quot;c5e9962b-f1d5-4c64-b083-aaf46382ef5b&quot;}</code>. A confirmed booking qualifies immediately.</td>
+  <td><code>400</code> malformed JSON, <code>401</code> no session, <code>403</code> wrong origin or no confirmed booking, <code>404</code> unavailable listing, <code>409</code> already reviewed, <code>413</code> over 8 KB, <code>422</code> invalid input.</td>
 </tr>
 </tbody>
 </table>
@@ -702,7 +702,7 @@ APP_ORIGIN=http://localhost:3174 PORT=3174 npm start
 }
 </code></pre>
 <h3 id="review-response-example">Review response example</h3>
-<p><strong>ListingReviews.</strong> <code>average</code> is <code>null</code> when there are no verified reviews, even if sample entries exist. <code>viewer</code> is <code>sign-in</code>, <code>stay-required</code>, <code>eligible</code>, or <code>reviewed</code>. There are up to 12 recent entries, with verified reviews first. Public review entries omit guest identifiers and email addresses.</p>
+<p><strong>ListingReviews.</strong> <code>average</code> is <code>null</code> when there are no verified reviews, even if sample entries exist. <code>viewer</code> is <code>sign-in</code>, <code>stay-required</code>, <code>eligible</code>, or <code>reviewed</code>. <code>stay-required</code> means the signed-in guest needs a confirmed booking. A guest’s review is visible only while they have a confirmed booking at the hotel. There are up to 12 recent entries, with verified reviews first. Public review entries omit guest identifiers and email addresses.</p>
 <pre><code class="language-json">{
   &quot;average&quot;: 5,
   &quot;count&quot;: 1,
@@ -847,13 +847,13 @@ APP_ORIGIN=http://localhost:3174 PORT=3174 npm start
 <tr>
   <td><code>GET /api/bookings</code></td>
   <td>Session cookie; no query or body.</td>
-  <td><code>200</code> array of <a href="#booking-examples">BookingView</a>, including cancelled bookings; <code>[]</code> when none exist.</td>
+  <td><code>200</code> array of <a href="#booking-examples">BookingView</a> entries with <code>canCancel: boolean</code>, including cancelled bookings. Returns <code>[]</code> when none exist.</td>
   <td><code>401</code> no session.</td>
 </tr>
 <tr>
   <td><code>GET /api/bookings/:id</code></td>
   <td>Booking UUID.</td>
-  <td><code>200</code> <a href="#booking-examples">BookingView</a> plus <code>canCancel: boolean</code>.</td>
+  <td><code>200</code> <a href="#booking-examples">BookingView</a> plus <code>canCancel: boolean</code> and <code>reviewHotelId: string \| null</code>.</td>
   <td><code>401</code> no session, <code>404</code> missing or belongs to another guest.</td>
 </tr>
 <tr>
@@ -887,7 +887,7 @@ APP_ORIGIN=http://localhost:3174 PORT=3174 npm start
   &quot;expectedNightlyRatePaise&quot;: 325000
 }
 </code></pre>
-<p><strong>BookingView, <code>201</code> for a new booking.</strong> Confirmation and cancellation use the same fields. Only the detail route adds <code>canCancel</code>.</p>
+<p><strong>BookingView, <code>201</code> for a new booking.</strong> Confirmation and cancellation use the same fields. The history and detail routes add <code>canCancel</code>, which is true before the hotel’s check-in date for confirmed bookings. The detail route adds <code>reviewHotelId</code> when the booking is confirmed and the hotel is published.</p>
 <pre><code class="language-json">{
   &quot;id&quot;: &quot;f035b4bb-3cbe-4f13-b5a6-03a387e9f47c&quot;,
   &quot;hotelName&quot;: &quot;Casa Brisa&quot;,

@@ -1,4 +1,5 @@
-import { and, desc, eq, gt, isNull, lt, lte } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, lt } from "drizzle-orm";
+import type { SQLWrapper } from "drizzle-orm";
 import type { BookingInput } from "../../../shared/bookings.ts";
 import type { Database, DatabaseTransaction } from "../../db/database.ts";
 import { hotelListing, roomType } from "../../db/listing-schema.ts";
@@ -18,25 +19,29 @@ export async function findPublishedRoom(db: BookingReader, id: string) {
   return room;
 }
 
-export async function findGuestBooking(db: BookingReader, guestId: string, id: string) {
-  const [owned] = await db.select({ row: booking, timeZone: hotelListing.timeZone }).from(booking)
+function guestBookingDetails(db: BookingReader) {
+  return db.select({
+    row: booking, timeZone: hotelListing.timeZone, hotelId: hotelListing.id, listingStatus: hotelListing.status,
+  }).from(booking)
     .innerJoin(roomType, eq(booking.roomTypeId, roomType.id))
-    .innerJoin(hotelListing, eq(roomType.listingId, hotelListing.id))
+    .innerJoin(hotelListing, eq(roomType.listingId, hotelListing.id));
+}
+
+export async function findGuestBooking(db: BookingReader, guestId: string, id: string) {
+  const [owned] = await guestBookingDetails(db)
     .where(and(eq(booking.id, id), eq(booking.guestId, guestId)));
   return owned;
 }
 
 export function listGuestBookings(db: BookingReader, guestId: string) {
-  return db.select().from(booking).where(eq(booking.guestId, guestId))
+  return guestBookingDetails(db).where(eq(booking.guestId, guestId))
     .orderBy(desc(booking.createdAt), desc(booking.id));
 }
 
-export async function hasCompletedStay(db: BookingReader, guestId: string, listingId: string, today: string) {
-  const [stay] = await db.select({ id: booking.id }).from(booking)
+export function confirmedBookingsAtHotel(db: BookingReader, guestId: string | SQLWrapper, listingId: string | SQLWrapper) {
+  return db.select({ id: booking.id }).from(booking)
     .innerJoin(roomType, eq(booking.roomTypeId, roomType.id))
-    .where(and(eq(booking.guestId, guestId), eq(roomType.listingId, listingId), confirmedBookingsDuring(), lte(booking.checkOut, today)))
-    .limit(1);
-  return Boolean(stay);
+    .where(and(eq(booking.guestId, guestId), eq(roomType.listingId, listingId), confirmedBookingsDuring())).limit(1);
 }
 
 export async function findGuestCheckout(db: BookingReader, guestId: string, checkoutId: string) {

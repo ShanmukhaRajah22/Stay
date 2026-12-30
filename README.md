@@ -1,6 +1,6 @@
 # Stay
 
-Stay is a hotel discovery and booking app. Guests can compare room types, search in their own words, reserve a room, and review a completed stay. Site Admins manage hotel listings and inventory.
+Stay is a hotel discovery and booking app. Guests can compare room types, search in their own words, reserve a room, and review hotels they have booked. Site Admins manage hotel listings and inventory.
 
 [Quick start](#quick-start) · [App URLs](#app-urls) · [Product walkthrough](#product-walkthrough) · [Architecture](#architecture) · [File structure](#file-structure) · [API endpoints](#api-endpoints) · [Deployment](#production-configuration) · [Checks](#checks) · [Dark documentation](docs/index.html)
 
@@ -96,13 +96,13 @@ Set `GROQ_API_KEY` and both Upstash settings to enable AI search. `openai/gpt-os
 
 ### Hotel details and reviews
 
-Open a hotel to see its three photos, amenities, room types, prices, reviews, and an interactive Leaflet map using OpenStreetMap tiles. A signed-in guest can post one rating and written review per hotel on or after the checkout date in the hotel’s time zone. Cancelled stays do not qualify. The displayed count and average use verified guest reviews. The demo’s sample reviews are labeled. See [Public listings and reviews](docs/api.md#public-listings-and-reviews).
+Open a hotel to see its three photos, amenities, room types, prices, reviews, and an interactive Leaflet map using OpenStreetMap tiles. A signed-in guest can post one rating and written review per hotel as soon as they have a confirmed booking. Reviews stay public while that guest has at least one confirmed booking at the hotel. The count and average use reviews labeled **Verified booking**. The demo’s sample reviews are labeled separately. See [Public listings and reviews](docs/api.md#public-listings-and-reviews).
 
 ![Hotel page with photo gallery and links to rooms, reviews and location](docs/images/hotel.webp)
 
 | Room options | Guest reviews |
 | --- | --- |
-| ![Room type cards with price, guest capacity and booking link](docs/images/hotel-rooms.webp) | ![Hotel reviews with verified total, sample labels and review sign-in link](docs/images/reviews.webp) |
+| ![Room type cards with price, guest capacity and booking link](docs/images/hotel-rooms.webp) | ![Review form available to a guest with a confirmed booking](docs/images/reviews.webp) |
 
 ![Hotel location displayed on the interactive map](docs/images/hotel-map.webp)
 
@@ -110,13 +110,13 @@ Open a hotel to see its three photos, amenities, room types, prices, reviews, an
 
 Choose **Reserve room** for one room type. Sign in, enter check-in and checkout dates and the party size, then confirm the total. One booking reserves one room from that room type. The checkout date is excluded from the nights charged. The confirmed rate is stored with the booking. Payment is arranged separately with the hotel.
 
-Open **Account → My bookings** to see the confirmation or cancel before the local check-in date begins. The cancelled booking stays in your history and the nights can be reserved again. See [Booking API](docs/api.md#bookings).
+Open **Account → My bookings** and choose **Cancel booking** before the local check-in date begins. Confirm the cancellation on the booking page. The cancelled booking stays in your history and the nights can be reserved again. The booking page also links to the hotel’s review section. See [Booking API](docs/api.md#bookings).
 
 | Checkout | Confirmation |
 | --- | --- |
 | ![Checkout form with dates, guest count and total](docs/images/checkout.webp) | ![Confirmed booking with dates and price breakdown](docs/images/booking-confirmation.webp) |
 | **My bookings** | **Cancellation** |
-| ![Guest booking history](docs/images/my-bookings.webp) | ![Cancelled booking and its retained record](docs/images/booking-cancelled.webp) |
+| ![Guest booking history with a cancellation shortcut](docs/images/my-bookings.webp) | ![Cancelled booking and its retained record](docs/images/booking-cancelled.webp) |
 
 ### Create and manage listings
 
@@ -233,7 +233,7 @@ Connect the repository root as a Node web service and use a Node version that sa
 | `RESEND_API_KEY`, `EMAIL_FROM` | Required at production startup. Use a sending key and a sender on a verified domain. |
 | `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Required at production startup for distributed rate limits. |
 | `GROQ_API_KEY`, `GROQ_MODEL` | Optional AI hotel search. The model defaults to `openai/gpt-oss-20b`. |
-| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Optional group. All three are needed to upload listing photos. |
+| `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Optional group. Use the Cloud Name shown on the Cloudinary dashboard and a key pair from that product environment. All three are needed to upload listing photos. |
 | `SENTRY_DSN` | Optional server error reporting. |
 
 `TEST_DATABASE_URL` belongs in local testing or CI. Set `TRUST_PROXY_HOPS` only after checking the fixed trusted proxy path and how it replaces client-supplied forwarded headers. See the [environment template](.env.example).

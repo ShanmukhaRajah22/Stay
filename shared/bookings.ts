@@ -30,7 +30,8 @@ export const bookingView = stayDates.safeExtend({
   nightlyRatePaise: z.number(), nights: z.number(), totalPaise: z.number(), status: z.enum(["confirmed", "cancelled"]),
 });
 
-export const bookingDetail = bookingView.safeExtend({ canCancel: z.boolean() });
+export const bookingHistoryItem = bookingView.safeExtend({ canCancel: z.boolean() });
+export const bookingDetail = bookingHistoryItem.safeExtend({ reviewHotelId: z.uuid().nullable() });
 
 export type BookingInput = z.infer<typeof createBooking>;
 export type BookingView = z.infer<typeof bookingView>;

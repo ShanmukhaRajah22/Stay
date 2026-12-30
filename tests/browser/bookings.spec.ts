@@ -46,11 +46,12 @@ test("a Guest discovers a hotel, signs in, reserves a room, and cancels it", asy
     await expect(page.getByRole("heading", { name: "My bookings" })).toBeVisible();
     const historyEntry = page.getByRole("link", { name: new RegExp(name) });
     await expect(historyEntry).toBeVisible();
-    await historyEntry.click();
+    await page.getByRole("link", { name: "Cancel booking" }).click();
     await page.getByRole("button", { name: "Cancel booking" }).click();
     await expect(page.getByRole("heading", { name: "Booking cancelled" })).toBeVisible();
     await page.getByRole("link", { name: "My bookings" }).click();
     await expect(historyEntry.getByText("Cancelled", { exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Cancel booking" })).toHaveCount(0);
     await page.getByRole("link", { name: "Account", exact: true }).click();
     await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
     await expect(page.getByText(guest.email, { exact: true })).toBeVisible();

@@ -47,12 +47,12 @@ test("a Guest confirms one room at the displayed price and only they can see it"
   assert.equal(detail.status, 200);
   assert.deepEqual(await detail.json(), {
     id, hotelName: "Mandovi Rooms", roomTypeName: "Standard", checkIn: "2030-01-12", checkOut: "2030-01-14",
-    partySize: 2, nightlyRatePaise: 375050, nights: 2, totalPaise: 750100, status: "confirmed", canCancel: true,
+    partySize: 2, nightlyRatePaise: 375050, nights: 2, totalPaise: 750100, status: "confirmed", canCancel: true, reviewHotelId: hotelId,
   });
   assert.equal((await site.api(`/api/bookings/${id}`, "GET", secondGuest)).status, 404);
-  const own: { id: string }[] = await (await site.api("/api/bookings", "GET", firstGuest)).json();
+  const own: { id: string; canCancel: boolean }[] = await (await site.api("/api/bookings", "GET", firstGuest)).json();
   const other: { id: string }[] = await (await site.api("/api/bookings", "GET", secondGuest)).json();
-  assert.ok(own.some((booking) => booking.id === id));
+  assert.equal(own.find((booking) => booking.id === id)?.canCancel, true);
   assert.ok(!other.some((booking) => booking.id === id));
 });
 
@@ -228,11 +228,14 @@ test("only the owner can cancel a Booking and keep it in their history", async (
   assert.equal((await cancelled.json()).status, "cancelled");
   const detail = await site.api(`/api/bookings/${id}`, "GET", firstGuest);
   assert.equal(detail.status, 200);
-  assert.equal((await detail.json()).canCancel, false);
-  const history: { id: string; status: string; totalPaise: number }[] = await (await site.api("/api/bookings", "GET", firstGuest)).json();
+  const cancelledDetail = await detail.json();
+  assert.equal(cancelledDetail.canCancel, false);
+  assert.equal(cancelledDetail.reviewHotelId, null);
+  const history: { id: string; status: string; totalPaise: number; canCancel: boolean }[] = await (await site.api("/api/bookings", "GET", firstGuest)).json();
   const record = history.find((item) => item.id === id);
   assert.equal(record?.status, "cancelled");
   assert.equal(record?.totalPaise, 750100);
+  assert.equal(record?.canCancel, false);
 
   assert.equal((await site.api(cancelPath, "POST", firstGuest)).status, 200);
   const replay = await site.api("/api/bookings", "POST", firstGuest, input);

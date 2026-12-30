@@ -58,7 +58,7 @@ export function createApp(options: AppOptions) {
 
   const listings = createListingController(createListingService(options.db, options.listingImages));
   const now = options.now ?? (() => new Date());
-  const reviews = createReviewController(createReviewService(options.db, now), options.origin, accounts);
+  const reviews = createReviewController(createReviewService(options.db), options.origin, accounts);
   mountApi("/api/admin/listings", accounts.requireSiteAdmin, adminListingRoutes(listings, options.origin));
   mountApi("/api/listings", publicListingRoutes(listings, reviews));
   const bookingService = createBookingService(options.db, now);

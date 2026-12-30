@@ -29,7 +29,7 @@ export function ReviewSection({ listingId, reviews }: { listingId: string; revie
             <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-stone-600">
               <p className="flex items-center gap-1.5 font-bold text-brand-dark">
                 {!entry.sample && <BadgeCheck className="size-4" aria-hidden="true" />}
-                {entry.sample ? "Sample review" : "Verified guest"}
+                {entry.sample ? "Sample review" : "Verified booking"}
               </p>
               <time dateTime={entry.date}>{formatStayDate(entry.date)}</time>
             </div>
@@ -63,10 +63,10 @@ export function ReviewSection({ listingId, reviews }: { listingId: string; revie
         <div className="sm:justify-self-start"><Button type="submit" disabled={review.state !== "idle"}>{review.state === "idle" ? "Post review" : "Posting…"}</Button></div>
       </review.Form>}
       {reviews?.viewer === "sign-in" && <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-linen p-5 text-sm">
-        <p>Stayed here? Share your experience after checkout.</p>
+        <p>Have a booking here? Sign in to share your experience.</p>
         <Link to={accountPage("/sign-in", `/hotels/${listingId}#reviews`)} className="font-bold text-brand underline underline-offset-4">Sign in to review</Link>
       </div>}
-      {reviews?.viewer === "stay-required" && <p className="text-sm text-stone-600">You can write a review after checking out from a booking at this hotel.</p>}
+      {reviews?.viewer === "stay-required" && <p className="text-sm text-stone-600">You can write a review once you have a confirmed booking at this hotel.</p>}
       {reviews?.viewer === "reviewed" && !review.data?.saved && <p className="text-sm text-stone-600">You’ve already reviewed this hotel.</p>}
     </section>
   );

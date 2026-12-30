@@ -4,11 +4,10 @@ import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { bookingTestClock, startStayTestSite, testPhoto } from "../stay-test-site.ts";
 
-test("the mobile hotel page lets a guest sign in and review a completed stay", async ({ page }) => {
+test("the mobile hotel page lets a guest sign in and review a confirmed booking before check-in", async ({ page }) => {
   const databaseUrl = process.env.TEST_DATABASE_URL;
   assert.ok(databaseUrl, "Set TEST_DATABASE_URL to a separate PostgreSQL test database.");
-  let now = bookingTestClock();
-  const site = await startStayTestSite(databaseUrl, { clientDirectory: resolve("client/dist"), now: () => now });
+  const site = await startStayTestSite(databaseUrl, { clientDirectory: resolve("client/dist"), now: bookingTestClock });
   try {
     const admin = await site.signIn(true);
     const name = `The Mandovi Riverside Hotel ${randomUUID().slice(0, 8)}`;
@@ -21,7 +20,6 @@ test("the mobile hotel page lets a guest sign in and review a completed stay", a
       checkoutId: randomUUID(), roomTypeId, checkIn: "2030-01-12", checkOut: "2030-01-14", partySize: 2, expectedNightlyRatePaise: 375050,
     });
     assert.equal(booked.status, 201);
-    now = new Date("2030-01-14T08:00:00Z");
 
     await page.setViewportSize({ width: 320, height: 740 });
     await page.route(/^https:\/\/(?:res\.cloudinary\.com|tile\.openstreetmap\.org)\//, (route) =>
