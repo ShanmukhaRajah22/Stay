@@ -1,4 +1,4 @@
-import { ChevronDown, Sparkles } from "lucide-react";
+import { Search, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
@@ -61,30 +61,27 @@ export function AiSearchPanel() {
   }
 
   return (
-    <details className="group rounded-2xl border border-brand/20 bg-[#edf1e9] px-4 py-3 sm:px-5">
-      <summary className="flex min-h-10 cursor-pointer list-none items-center gap-3 rounded-lg font-bold text-brand-dark focus-visible:outline-2 focus-visible:outline-brand [&::-webkit-details-marker]:hidden">
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white"><Sparkles className="size-4" aria-hidden="true" /></span>
-        <span>Search with AI</span>
-        <span className="hidden font-medium text-stone-600 sm:inline">{enabled === false ? "Currently offline" : "Describe the stay you have in mind"}</span>
-        <ChevronDown className="ml-auto size-4 group-open:rotate-180" aria-hidden="true" />
-      </summary>
-      {enabled ? (
-        <div className="grid gap-3 border-t border-brand/15 pt-4">
-          <form aria-label="AI hotel search" onSubmit={ask} className="grid gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
-            <Input id="ai-search-request" label="Describe your stay" aria-describedby="ai-search-help" maxLength={maxAiPromptLength} required value={prompt}
-              onChange={(event) => setPrompt(event.target.value)} placeholder="Beach-view hotels in Panjim under ₹10,000 with Wi-Fi" />
-            <Button disabled={pending} type="submit">{pending ? "Searching…" : "Find matches"}</Button>
-          </form>
-          <p id="ai-search-help" className="text-xs text-stone-600">Include hotel preferences only. Keep personal details and booking references private.</p>
-          {filtersWaitingForDates && <form aria-label="AI search dates" onSubmit={searchDates} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
-            <p className="text-sm font-semibold sm:col-span-full" role="status">What are your check-in and check-out dates?</p>
-            <Input id="ai-check-in" label="AI check-in" type="date" required value={checkIn} onChange={(event) => setCheckIn(event.target.value)} />
-            <Input id="ai-check-out" label="AI check-out" type="date" required value={checkOut} onChange={(event) => setCheckOut(event.target.value)} />
-            <Button type="submit">Check availability</Button>
-          </form>}
-          {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
-        </div>
-      ) : <p role="status" className="py-2 text-sm text-stone-700">{enabled === undefined ? "Checking AI search…" : "AI search is offline. The regular filters are ready to use."}</p>}
-    </details>
+    <section aria-labelledby="ai-search-title" className="grid gap-3 rounded-[1.35rem] border border-brand/15 bg-[#edf1e9] p-4 sm:p-5">
+      <div className="flex items-center gap-3 text-brand-dark">
+        <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-brand text-white"><Sparkles className="size-4" aria-hidden="true" /></span>
+        <h2 id="ai-search-title" className="font-bold">Search with AI</h2>
+      </div>
+      <form aria-label="AI hotel search" aria-busy={pending} onSubmit={ask} className="grid min-w-0 gap-2 rounded-xl border border-brand/20 bg-white p-1.5 sm:grid-cols-[minmax(0,1fr)_auto]">
+        <label className="sr-only" htmlFor="ai-search-request">Describe your stay</label>
+        <input id="ai-search-request" aria-describedby="ai-search-help" maxLength={maxAiPromptLength} required value={prompt}
+          className="min-h-11 min-w-0 rounded-lg px-3 py-2 text-base placeholder:text-stone-600 focus-visible:outline-offset-0"
+          onChange={(event) => setPrompt(event.target.value)} placeholder="Beach stays under ₹10,000" />
+        <Button disabled={!enabled || pending} type="submit"><Search className="mr-2 size-4" aria-hidden="true" />{pending ? "Searching…" : "Find matches"}</Button>
+      </form>
+      <p id="ai-search-help" className="text-xs text-stone-600">Describe your hotel preferences. Keep personal details and booking references private.</p>
+      {enabled !== true && <p role="status" className="text-sm text-stone-700">{enabled === undefined ? "Checking AI search…" : "AI search is offline. You can still use the hotel filters above."}</p>}
+      {filtersWaitingForDates && <form aria-label="AI search dates" onSubmit={searchDates} className="grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
+        <p className="text-sm font-semibold sm:col-span-full" role="status">What are your check-in and check-out dates?</p>
+        <Input id="ai-check-in" label="AI check-in" type="date" required value={checkIn} onChange={(event) => setCheckIn(event.target.value)} />
+        <Input id="ai-check-out" label="AI check-out" type="date" required value={checkOut} onChange={(event) => setCheckOut(event.target.value)} />
+        <Button type="submit">Check availability</Button>
+      </form>}
+      {error && <p role="alert" className="text-sm text-red-800">{error}</p>}
+    </section>
   );
 }

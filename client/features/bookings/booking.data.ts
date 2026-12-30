@@ -2,7 +2,7 @@ import { redirect } from "react-router-dom";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router-dom";
 import { z } from "zod";
 import { bookingDetail, bookingView, checkoutRoom, createBooking } from "../../../shared/bookings.ts";
-import { bookingReturnPath } from "../../app/return-path.ts";
+import { accountReturnPath } from "../../app/return-path.ts";
 import { apiErrorMessage, apiRequest, jsonRequest } from "../../lib/api.ts";
 
 const bookingsApi = "/api/bookings";
@@ -13,7 +13,7 @@ async function requireBookingSession(path: string, request: Request, options?: R
   } catch (error) {
     if (error instanceof Response && error.status === 401) {
       const url = new URL(request.url);
-      const next = bookingReturnPath(url.pathname + url.search, url.origin);
+      const next = accountReturnPath(url.pathname + url.search, url.origin);
       throw redirect(next ? `/sign-in?${new URLSearchParams({ next })}` : "/sign-in");
     }
     throw error;

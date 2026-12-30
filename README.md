@@ -32,7 +32,11 @@ Search from the homepage by location, dates, guests, nightly budget in INR, amen
 
 ### Try the local demo
 
-After `npm run db:migrate`, run `npm run db:seed:demo` to add 24 fictional listings across Panjim, Kochi, Jaipur, and Puducherry. Each has three bundled sample photos and two or three Room Types. The command accepts only the local `stay` development database and skips existing demo rows. Real listing uploads still use Cloudinary. The homepage and demo use sample hotel photography from [Unsplash](https://unsplash.com/license).
+After `npm run db:migrate`, run `npm run db:seed:demo` to add 24 fictional listings across Panjim, Kochi, Jaipur, and Puducherry. Each has three bundled sample photos, two or three Room Types, and two labeled sample reviews. The command accepts only the local `stay` development database. Run it again to add missing sample reviews to existing demo listings. Real listing uploads still use Cloudinary. The homepage and demo use sample hotel photography from [Unsplash](https://unsplash.com/license).
+
+### Guest reviews
+
+Guests can post one public review per hotel on or after the checkout date in the hotel’s time zone. A cancelled booking does not qualify. Only verified reviews contribute to a hotel's average rating and review count. The listing shows up to 12 recent reviews, with verified reviews shown before sample reviews.
 
 ### Enable AI search
 

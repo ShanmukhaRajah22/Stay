@@ -1,7 +1,7 @@
 import { boolean, check, date, index, integer, pgTable, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 import { sql } from "drizzle-orm";
 import { accountRoles } from "../../shared/account-forms.ts";
-import { roomType } from "./listing-schema.ts";
+import { hotelListing, roomType } from "./listing-schema.ts";
 export { hotelListing, listingPhoto, listingStatus, roomType } from "./listing-schema.ts";
 
 // Better Auth uses these four tables for password accounts and database sessions.
@@ -74,4 +74,18 @@ export const booking = pgTable("booking", {
   check("booking_dates_in_order", sql`${table.checkIn} < ${table.checkOut}`),
   check("booking_party_size_positive", sql`${table.partySize} > 0`),
   check("booking_nightly_rate_positive", sql`${table.nightlyRatePaise} > 0`),
+]);
+
+export const listingReview = pgTable("listing_review", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  listingId: uuid("listing_id").notNull().references(() => hotelListing.id, { onDelete: "cascade" }),
+  guestId: text("guest_id").references(() => user.id, { onDelete: "cascade" }),
+  rating: integer("rating").notNull(),
+  comment: text("comment").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, (table) => [
+  unique("listing_review_guest_unique").on(table.listingId, table.guestId),
+  index("listing_review_recent_idx").on(table.listingId, table.createdAt),
+  check("listing_review_rating_range", sql`${table.rating} between 1 and 5`),
+  check("listing_review_comment_length", sql`char_length(${table.comment}) between 1 and 1000`),
 ]);

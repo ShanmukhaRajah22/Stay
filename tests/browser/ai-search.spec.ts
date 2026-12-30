@@ -20,7 +20,7 @@ test("AI search asks for dates and shows matching hotels through the normal filt
     await site.publishHotel(admin, undefined, "Vista Test Hotel", { city });
     await page.route(/^https:\/\/res\.cloudinary\.com\//, (route) => route.fulfill({ contentType: "image/png", body: testPhoto }));
     await page.goto(site.origin);
-    await page.getByText("Search with AI", { exact: true }).click();
+    await expect(page.getByLabel("Describe your stay")).toBeVisible();
     await page.getByLabel("Describe your stay").fill("What beach-view rooms are available?");
     await page.getByRole("button", { name: "Find matches" }).click();
     await expect(page.getByText("What are your check-in and check-out dates?")).toBeVisible();

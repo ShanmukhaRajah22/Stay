@@ -1,5 +1,8 @@
+import { and, eq } from "drizzle-orm";
 import { connectDatabase } from "./db/database.ts";
+import type { DatabaseTransaction } from "./db/database.ts";
 import { hotelListing, listingPhoto, roomType } from "./db/listing-schema.ts";
+import { listingReview } from "./db/schema.ts";
 import { readDatabaseUrl } from "./env.ts";
 
 const destinations = [
@@ -8,6 +11,19 @@ const destinations = [
   { city: "Jaipur", region: "Rajasthan", pin: [26.9239, 75.8267], coastal: false, cover: "courtyard", names: ["Amber Terrace", "Sandstone Library", "The Pink Courtyard", "Hawa House", "Gulmohar Retreat", "Marigold Residency"] },
   { city: "Puducherry", region: "Coromandel Coast", pin: [11.9357, 79.8352], coastal: true, cover: "retreat", names: ["Bougainvillea Lane", "Coral Rue", "Maison des Vents", "The Blue Shutter", "Promenade Lantern", "Villa Tamarind"] },
 ];
+
+async function addSampleReviews(tx: DatabaseTransaction, listingId: string, number: number, coastal: boolean) {
+  const entries = [
+    { rating: 5, comment: coastal
+      ? "We spent our mornings by the water. The room had plenty of space, and the walk into town was easy."
+      : "A quiet room after a full day out. The courtyard was a lovely place to have breakfast." },
+    { rating: 4, comment: "The room was comfortable and check-in was easy. We especially appreciated being able to walk to dinner." },
+  ];
+  const added = await tx.insert(listingReview).values(entries.map((entry, index) => ({
+    id: `1462d38a-afe0-4680-9c74-${String(number * 10 + index).padStart(12, "0")}`, listingId, ...entry,
+  }))).onConflictDoNothing({ target: listingReview.id }).returning({ id: listingReview.id });
+  return added.length;
+}
 
 const url = new URL(readDatabaseUrl());
 const overridesTarget = ["host", "hostaddr", "database", "dbname"].some((option) => url.searchParams.has(option));
@@ -19,7 +35,8 @@ if (process.env.NODE_ENV === "production" || !["localhost", "127.0.0.1", "[::1]"
 const { db, pool } = connectDatabase(url.href);
 try {
   const inserted = await db.transaction(async (tx) => {
-    let added = 0;
+    let listings = 0;
+    let reviews = 0;
     for (const [destinationIndex, destination] of destinations.entries()) {
       for (const [index, name] of destination.names.entries()) {
         const number = destinationIndex * 6 + index + 1;
@@ -29,7 +46,13 @@ try {
           latitude: destination.pin[0] + index * 0.002, longitude: destination.pin[1] - index * 0.003,
           amenities: index % 2 === 0 ? ["wifi", "parking", "breakfast", "pool"] : ["wifi", "parking", "air-conditioning", "restaurant"],
         }).onConflictDoNothing({ target: hotelListing.id }).returning({ id: hotelListing.id });
-        if (!listing) continue;
+        if (!listing) {
+          // Only backfill sample reviews on listings created by this seed.
+          const [demoPhoto] = await tx.select({ id: listingPhoto.id }).from(listingPhoto)
+            .where(and(eq(listingPhoto.listingId, id), eq(listingPhoto.assetId, `stay-demo/${number}/0`))).limit(1);
+          if (demoPhoto) reviews += await addSampleReviews(tx, id, number, destination.coastal);
+          continue;
+        }
 
         const firstPhoto = index % 2 === 0 ? destination.cover : destination.coastal ? "waterside" : "terrace";
         const photos = [firstPhoto, index % 2 === 0 ? "suite" : "room", "pool"];
@@ -43,12 +66,13 @@ try {
         ];
         if (index % 2 === 0) rooms.push({ name: "Family Room", capacity: 10, maxPartySize: 5, nightlyRatePaise: rate + 310_000, beachView: false });
         await tx.insert(roomType).values(rooms.map((room, position) => ({ ...room, listingId: id, position })));
-        added += 1;
+        listings += 1;
+        reviews += await addSampleReviews(tx, id, number, destination.coastal);
       }
     }
-    return added;
+    return { listings, reviews };
   });
-  console.log(`Added ${inserted} demo listings. Existing listings were left intact.`);
+  console.log(`Added ${inserted.listings} demo listings and ${inserted.reviews} sample reviews.`);
 } finally {
   await pool.end();
 }

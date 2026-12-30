@@ -1,12 +1,13 @@
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { ArrowUpRight, MapPin } from "lucide-react";
 import type { SearchHotel } from "../../../../shared/search.ts";
 import { formatInr } from "../../../lib/stay-format.ts";
 
 export function HotelCard({ hotel }: { hotel: SearchHotel }) {
   const titleId = `hotel-${hotel.id}`;
+  const { search } = useLocation();
   return (
-    <Link to={`/hotels/${hotel.id}`} aria-labelledby={titleId} className="group block h-full overflow-hidden rounded-[1.35rem] border border-stone-200 bg-white transition hover:border-brand/45 hover:shadow-md">
+    <Link to={`/hotels/${hotel.id}`} state={{ browseSearch: search }} aria-labelledby={titleId} className="group block h-full overflow-hidden rounded-[1.35rem] border border-stone-200 bg-white transition hover:border-brand/45 hover:shadow-md">
       {hotel.coverUrl && <div className="relative overflow-hidden">
         <img src={hotel.coverUrl} alt="" loading="lazy" className="aspect-[5/3] w-full bg-stone-100 object-cover transition duration-500 group-hover:scale-105 motion-reduce:transform-none" />
         <span aria-hidden="true" className="absolute right-3 bottom-3 grid size-9 place-items-center rounded-full bg-white text-brand-dark shadow-sm"><ArrowUpRight className="size-4" /></span>

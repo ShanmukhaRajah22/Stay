@@ -43,6 +43,13 @@
       "when": 1798597736854,
       "tag": "0005_archive_hotel_listings",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798617185936,
+      "tag": "0006_listing_reviews",
+      "breakpoints": true
     }
   ]
 }

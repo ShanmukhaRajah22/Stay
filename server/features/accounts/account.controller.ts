@@ -7,13 +7,18 @@ export type CheckAuthLimit = (key: string) => Promise<{ success: boolean; reset:
 export function createAccountController(auth: ReturnType<typeof createAuth>, checkAuthLimit: CheckAuthLimit) {
   const handleAuth = toNodeHandler(auth);
 
+  async function readAccount(request: Request) {
+    const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
+    return session?.user;
+  }
+
   async function requireAccount(request: Request, response: Response) {
     response.set("Cache-Control", "no-store");
-    const session = await auth.api.getSession({ headers: fromNodeHeaders(request.headers) });
-    if (!session) {
+    const account = await readAccount(request);
+    if (!account) {
       response.status(401).json({ message: "Sign in to continue." });
     }
-    return session?.user;
+    return account;
   }
 
   const requireSiteAdmin: RequestHandler = async (request, response, next) => {
@@ -48,5 +53,5 @@ export function createAccountController(auth: ReturnType<typeof createAuth>, che
     }
   };
 
-  return { handleAuth, requireAccount, requireSiteAdmin, session, rateLimit };
+  return { handleAuth, readAccount, requireAccount, requireSiteAdmin, session, rateLimit };
 }

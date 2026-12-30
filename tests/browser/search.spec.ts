@@ -18,7 +18,7 @@ test("hotel filters and numbered pages survive a shared URL", async ({ page }) =
     await page.goto(site.origin);
 
     await page.getByLabel("Location").fill(city);
-    const form = page.getByRole("form", { name: "Hotel search" });
+    const form = page.getByRole("form", { name: "Hotel search", exact: true });
     assert.ok(await form.evaluate((element) => {
       const bounds = element.getBoundingClientRect();
       return [...element.querySelectorAll("input")].every((input) => input.getBoundingClientRect().right <= bounds.right);

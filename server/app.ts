@@ -10,6 +10,8 @@ import { adminListingRoutes, publicListingRoutes } from "./features/listings/lis
 import { createListingController } from "./features/listings/listing.controller.ts";
 import { createListingService } from "./features/listings/listing.service.ts";
 import type { ListingImages } from "./features/listings/listing-images.ts";
+import { createReviewController } from "./features/listings/review.controller.ts";
+import { createReviewService } from "./features/listings/review.service.ts";
 import { bookingRoutes } from "./features/bookings/booking.routes.ts";
 import { createBookingController } from "./features/bookings/booking.controller.ts";
 import { createBookingService } from "./features/bookings/booking.service.ts";
@@ -52,9 +54,10 @@ export function createApp(options: AppOptions) {
   registerAccountRoutes(app, accounts);
 
   const listings = createListingController(createListingService(options.db, options.listingImages));
-  mountApi("/api/admin/listings", accounts.requireSiteAdmin, adminListingRoutes(listings, options.origin));
-  mountApi("/api/listings", publicListingRoutes(listings));
   const now = options.now ?? (() => new Date());
+  const reviews = createReviewController(createReviewService(options.db, now), options.origin, accounts);
+  mountApi("/api/admin/listings", accounts.requireSiteAdmin, adminListingRoutes(listings, options.origin));
+  mountApi("/api/listings", publicListingRoutes(listings, reviews));
   const bookingService = createBookingService(options.db, now);
   mountApi("/api/bookings", bookingRoutes(createBookingController(bookingService, {
     origin: options.origin, requireAccount: accounts.requireAccount,

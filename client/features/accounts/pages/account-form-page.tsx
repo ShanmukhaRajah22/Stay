@@ -1,6 +1,6 @@
 import { Form, Link, useActionData, useNavigation, useSearchParams } from "react-router-dom";
 import { accountLimits } from "../../../../shared/account-forms.ts";
-import { bookingReturnPath } from "../../../app/return-path.ts";
+import { accountReturnPath } from "../../../app/return-path.ts";
 import { Button, Card, FormMessage, Input } from "../../../components/ui/index.ts";
 import { accountForms } from "../account-forms.ts";
 import type { FormKind, FormResult } from "../account-forms.ts";
@@ -12,7 +12,7 @@ export function AccountForm({ kind }: { kind: FormKind }) {
   const form = accountForms[kind];
   const result = useActionData<FormResult>();
   const [params] = useSearchParams();
-  const next = bookingReturnPath(params.get("next"), window.location.origin);
+  const next = accountReturnPath(params.get("next"), window.location.origin);
   const sending = useNavigation().state === "submitting";
   const token = params.get("token");
   const notice = result?.notice ?? (kind === "signIn" && !result?.error ? (

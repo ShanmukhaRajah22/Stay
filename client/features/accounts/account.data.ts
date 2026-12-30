@@ -2,7 +2,7 @@ import { redirect } from "react-router-dom";
 import type { ActionFunctionArgs } from "react-router-dom";
 import { z } from "zod";
 import { accountPaths, accountRoles } from "../../../shared/account-forms.ts";
-import { bookingReturnPath } from "../../app/return-path.ts";
+import { accountReturnPath } from "../../app/return-path.ts";
 import { accountForms } from "./account-forms.ts";
 import type { FormKind, FormResult } from "./account-forms.ts";
 
@@ -26,7 +26,7 @@ export function accountAction(kind: FormKind) {
     const result = form.schema.safeParse(Object.fromEntries(await request.formData()));
     if (!result.success) return { error: result.error.issues[0]?.message ?? "Check your details and try again." };
     const page = new URL(request.url);
-    const next = bookingReturnPath(page.searchParams.get("next"), page.origin);
+    const next = accountReturnPath(page.searchParams.get("next"), page.origin);
 
     const data = {
       ...result.data,

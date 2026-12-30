@@ -2,7 +2,7 @@ import { isRouteErrorResponse, Link, useRouteError } from "react-router-dom";
 import type { RouteObject } from "react-router-dom";
 import { loadAdmin } from "../accounts/account.data.ts";
 import { AdminListings } from "./admin/admin-listings-page.tsx";
-import { createDraft, loadAdminListing, loadAdminListings, loadPublicListing, manageListing } from "./listing.data.ts";
+import { createDraft, loadAdminListing, loadAdminListings, loadPublicListing, manageListing, submitListingReview } from "./listing.data.ts";
 import { PublicListings } from "./pages/browse-page.tsx";
 import { PublicListing } from "./pages/hotel-page.tsx";
 import { loadHotelSearch } from "./search.data.ts";
@@ -19,7 +19,7 @@ function ListingRouteError() {
 
 export const listingRoutes: RouteObject[] = [
   { index: true, loader: loadHotelSearch, element: <PublicListings />, errorElement: <ListingRouteError /> },
-  { path: "hotels/:id", loader: loadPublicListing, element: <PublicListing />, errorElement: <ListingRouteError /> },
+  { path: "hotels/:id", loader: loadPublicListing, action: submitListingReview, element: <PublicListing />, errorElement: <ListingRouteError /> },
   { path: "admin", loader: loadAdmin, errorElement: <ListingRouteError />, children: [
     { index: true, loader: loadAdminListings, action: createDraft, element: <AdminListings /> },
     {

@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, isNull, lt } from "drizzle-orm";
+import { and, desc, eq, gt, isNull, lt, lte } from "drizzle-orm";
 import type { BookingInput } from "../../../shared/bookings.ts";
 import type { Database, DatabaseTransaction } from "../../db/database.ts";
 import { hotelListing, roomType } from "../../db/listing-schema.ts";
@@ -29,6 +29,14 @@ export async function findGuestBooking(db: BookingReader, guestId: string, id: s
 export function listGuestBookings(db: BookingReader, guestId: string) {
   return db.select().from(booking).where(eq(booking.guestId, guestId))
     .orderBy(desc(booking.createdAt), desc(booking.id));
+}
+
+export async function hasCompletedStay(db: BookingReader, guestId: string, listingId: string, today: string) {
+  const [stay] = await db.select({ id: booking.id }).from(booking)
+    .innerJoin(roomType, eq(booking.roomTypeId, roomType.id))
+    .where(and(eq(booking.guestId, guestId), eq(roomType.listingId, listingId), confirmedBookingsDuring(), lte(booking.checkOut, today)))
+    .limit(1);
+  return Boolean(stay);
 }
 
 export async function findGuestCheckout(db: BookingReader, guestId: string, checkoutId: string) {

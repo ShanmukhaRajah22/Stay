@@ -3,6 +3,7 @@ import { maxPhotoBytes, photoTypes } from "../../../shared/listings.ts";
 import { requireSameOrigin } from "../../http/request.ts";
 import { handleListingError } from "./listing.controller.ts";
 import type { createListingController } from "./listing.controller.ts";
+import type { createReviewController } from "./review.controller.ts";
 
 type ListingController = ReturnType<typeof createListingController>;
 
@@ -30,10 +31,12 @@ export function adminListingRoutes(controller: ListingController, origin: string
   return router;
 }
 
-export function publicListingRoutes(controller: ListingController) {
+export function publicListingRoutes(controller: ListingController, reviews: ReturnType<typeof createReviewController>) {
   const router = Router();
   router.get("/", controller.list("guest"));
   router.get("/:id", controller.detail("guest"));
+  router.get("/:id/reviews", reviews.list);
+  router.post("/:id/reviews", json({ limit: "8kb" }), reviews.create);
   router.use(handleListingError);
   return router;
 }

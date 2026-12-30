@@ -3,6 +3,7 @@ import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router-dom";
 import { z } from "zod";
 import { createListingDraft, listingDetail, listingPhotoView, listingSummary, updatePublishedRoomType } from "../../../shared/listings.ts";
 import type { SaveListingDraft } from "../../../shared/listings.ts";
+import { createReview, listingReviews } from "../../../shared/reviews.ts";
 import { hotelTimeZone } from "../../../shared/stay-dates.ts";
 import { apiErrorMessage, apiRequest, jsonRequest } from "../../lib/api.ts";
 import { rupeesToPaise } from "../../lib/stay-format.ts";
@@ -13,8 +14,30 @@ function adminListingPath(id: string) {
   return `${adminApi}/${encodeURIComponent(id)}`;
 }
 
-export async function loadPublicListing({ params }: LoaderFunctionArgs) {
-  return listingDetail.parse(await (await apiRequest(`/api/listings/${encodeURIComponent(params.id ?? "")}`)).json());
+function publicListingPath(id: string | undefined) {
+  return `/api/listings/${encodeURIComponent(id ?? "")}`;
+}
+
+export async function loadPublicListing({ params, request }: LoaderFunctionArgs) {
+  const path = publicListingPath(params.id);
+  const options = { signal: request.signal };
+  const [hotel, reviews] = await Promise.all([
+    apiRequest(path, options).then(async (response) => listingDetail.parse(await response.json())),
+    apiRequest(`${path}/reviews`, options).then(async (response) => listingReviews.parse(await response.json())).catch(() => null),
+  ]);
+  return { hotel, reviews };
+}
+
+export async function submitListingReview({ params, request }: ActionFunctionArgs) {
+  const form = await request.formData();
+  const input = createReview.safeParse({ rating: Number(form.get("rating")), comment: form.get("comment") });
+  if (!input.success) return { error: input.error.issues[0].message };
+  try {
+    await apiRequest(`${publicListingPath(params.id)}/reviews`, jsonRequest("POST", input.data));
+    return { saved: true };
+  } catch (error) {
+    return { error: await apiErrorMessage(error) };
+  }
 }
 
 export async function loadAdminListings() {
