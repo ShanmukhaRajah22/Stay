@@ -33,10 +33,9 @@ Open [the local app](http://127.0.0.1:5173). For a local `stay` database, you ca
 | --- | --- | --- | --- |
 | Local development with `npm run dev` | `http://127.0.0.1:5173` | `http://127.0.0.1:3000` | `http://127.0.0.1:5173/api` through Vite |
 | Local Neon build with `PORT=3174` | `http://localhost:3174` | `http://localhost:3174` | `http://localhost:3174/api` |
-| Render-only example | `https://your-stay-api.onrender.com` | `https://your-stay-api.onrender.com` | `https://your-stay-api.onrender.com/api` |
-| Vercel frontend and Render backend example | `https://your-stay.vercel.app` | `https://your-stay-api.onrender.com` | `https://your-stay.vercel.app/api` through a Vercel rewrite |
+| Public deployment | [stay-shanmukha-rajah.vercel.app](https://stay-shanmukha-rajah.vercel.app) | [stay-shanmukha-api.onrender.com](https://stay-shanmukha-api.onrender.com) | `https://stay-shanmukha-rajah.vercel.app/api` through a Vercel rewrite |
 
-The public hostnames above are examples. Set `APP_ORIGIN` to the exact frontend origin, including the scheme and any port, with no trailing slash. The React app uses relative `/api` URLs. For example, `GET /api/search` returns the search catalog and `GET /api/session` returns the signed-in account or `401`. See the [API reference](docs/api.md).
+Set `APP_ORIGIN` to the exact frontend origin, including the scheme and any port, with no trailing slash. The React app uses relative `/api` URLs. For example, `GET /api/search` returns the search catalog and `GET /api/session` returns the signed-in account or `401`. See the [API reference](docs/api.md).
 
 ### Which environment file to edit
 
@@ -63,7 +62,7 @@ npm run build
 APP_ORIGIN=http://localhost:3174 PORT=3174 npm start
 ```
 
-Open [the Neon-backed local build](http://localhost:3174). Express serves the built frontend and the API from that origin. `npm run db:migrate` creates the Stay schema. Hotel listings appear when an admin publishes them. The demo seed runs only against the local `stay` database.
+Open [the Neon-backed local build](http://localhost:3174). Express serves the built frontend and the API from that origin. `npm run db:migrate` creates the Stay schema. Hotel listings appear when an admin publishes them. To populate a hosted demo, make sure the Neon CLI is linked to the intended project and production branch, pull that branch’s environment, and run `npm run db:seed:demo -- --neon-production`. The command adds the same fictional catalog as the local demo and skips existing rows on repeat runs.
 
 ## Product walkthrough
 
@@ -239,18 +238,9 @@ Connect the repository root as a Node web service and use a Node version that sa
 
 `TEST_DATABASE_URL` belongs in local testing or CI. Set `TRUST_PROXY_HOPS` only after checking the fixed trusted proxy path and how it replaces client-supplied forwarded headers. See the [environment template](.env.example).
 
-### Optional Vercel frontend
+### Vercel frontend
 
-Deploy the repository root as a Vite project with `npm run build` and output directory `client/dist`. Save the example below as `vercel.json` in the repository root, replacing the Render hostname with the assigned service URL. The API rewrite runs before the React Router fallback. Keeping `/api` on the Vercel origin lets session cookies and same-origin writes work together. Set Render’s `APP_ORIGIN` to the exact Vercel HTTPS frontend origin and add that origin to Neon’s trusted domains. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite) · [Vercel rewrites](https://vercel.com/docs/routing/rewrites) · [Neon trusted domains](https://neon.com/docs/auth/guides/configure-domains)
-
-```json
-{
-  "rewrites": [
-    { "source": "/api/:path*", "destination": "https://your-stay-api.onrender.com/api/:path*" },
-    { "source": "/(.*)", "destination": "/index.html" }
-  ]
-}
-```
+[`vercel.json`](vercel.json) builds the frontend into `client/dist` and proxies `/api` to the live Render service before applying the React Router fallback. Keeping `/api` on the Vercel origin lets session cookies and same-origin writes work together. For another deployment, update the Render hostname in `vercel.json`, set Render’s `APP_ORIGIN` to the exact Vercel HTTPS frontend origin, and add that origin to Neon’s trusted domains. [Vite on Vercel](https://vercel.com/docs/frameworks/frontend/vite) · [Vercel rewrites](https://vercel.com/docs/routing/rewrites) · [Neon trusted domains](https://neon.com/docs/auth/guides/configure-domains)
 
 After deployment, load the homepage and a direct frontend route such as `/sign-in`, then check `/api/search` from the frontend origin. Test signup, code delivery to a real inbox, sign-in, password reset, and booking email on the public URL. Test listing photo uploads if Cloudinary is enabled.
 

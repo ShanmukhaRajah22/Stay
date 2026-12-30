@@ -27,9 +27,14 @@ async function addSampleReviews(tx: DatabaseTransaction, listingId: string, numb
 
 const url = new URL(readDatabaseUrl());
 const overridesTarget = ["host", "hostaddr", "database", "dbname"].some((option) => url.searchParams.has(option));
-if (process.env.NODE_ENV === "production" || !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
-  || url.pathname !== "/stay" || overridesTarget) {
-  throw new Error("Demo listings can only be added to the local stay development database.");
+const [target, ...extraArguments] = process.argv.slice(2);
+const local = target === undefined && process.env.NODE_ENV !== "production"
+  && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname) && url.pathname === "/stay";
+const neonProduction = target === "--neon-production" && extraArguments.length === 0
+  && process.env.NEON_BRANCH === "production" && process.env.NEON_BRANCH_ID?.startsWith("br-")
+  && url.hostname.endsWith(".neon.tech");
+if (overridesTarget || (!local && !neonProduction)) {
+  throw new Error("Demo listings can only be added to the local stay development database or the configured Neon production branch with --neon-production.");
 }
 
 const { db, pool } = connectDatabase(url.href);

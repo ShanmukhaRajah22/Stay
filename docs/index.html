@@ -85,20 +85,14 @@ npm run dev
   <td><code>http://localhost:3174/api</code></td>
 </tr>
 <tr>
-  <td>Render-only example</td>
-  <td><code>https://your-stay-api.onrender.com</code></td>
-  <td><code>https://your-stay-api.onrender.com</code></td>
-  <td><code>https://your-stay-api.onrender.com/api</code></td>
-</tr>
-<tr>
-  <td>Vercel frontend and Render backend example</td>
-  <td><code>https://your-stay.vercel.app</code></td>
-  <td><code>https://your-stay-api.onrender.com</code></td>
-  <td><code>https://your-stay.vercel.app/api</code> through a Vercel rewrite</td>
+  <td>Public deployment</td>
+  <td><a href="https://stay-shanmukha-rajah.vercel.app">stay-shanmukha-rajah.vercel.app</a></td>
+  <td><a href="https://stay-shanmukha-api.onrender.com">stay-shanmukha-api.onrender.com</a></td>
+  <td><code>https://stay-shanmukha-rajah.vercel.app/api</code> through a Vercel rewrite</td>
 </tr>
 </tbody>
 </table>
-<p>The public hostnames above are examples. Set <code>APP_ORIGIN</code> to the exact frontend origin, including the scheme and any port, with no trailing slash. The React app uses relative <code>/api</code> URLs. For example, <code>GET /api/search</code> returns the search catalog and <code>GET /api/session</code> returns the signed-in account or <code>401</code>. See the <a href="#stay-api-reference">API reference</a>.</p>
+<p>Set <code>APP_ORIGIN</code> to the exact frontend origin, including the scheme and any port, with no trailing slash. The React app uses relative <code>/api</code> URLs. For example, <code>GET /api/search</code> returns the search catalog and <code>GET /api/session</code> returns the signed-in account or <code>401</code>. See the <a href="#stay-api-reference">API reference</a>.</p>
 <h3 id="which-environment-file-to-edit">Which environment file to edit</h3>
 <table>
 <thead>
@@ -142,7 +136,7 @@ npm run dev
 npm run build
 APP_ORIGIN=http://localhost:3174 PORT=3174 npm start
 </code></pre>
-<p>Open <a href="http://localhost:3174">the Neon-backed local build</a>. Express serves the built frontend and the API from that origin. <code>npm run db:migrate</code> creates the Stay schema. Hotel listings appear when an admin publishes them. The demo seed runs only against the local <code>stay</code> database.</p>
+<p>Open <a href="http://localhost:3174">the Neon-backed local build</a>. Express serves the built frontend and the API from that origin. <code>npm run db:migrate</code> creates the Stay schema. Hotel listings appear when an admin publishes them. To populate a hosted demo, make sure the Neon CLI is linked to the intended project and production branch, pull that branch’s environment, and run <code>npm run db:seed:demo -- --neon-production</code>. The command adds the same fictional catalog as the local demo and skips existing rows on repeat runs.</p>
 <h2 id="product-walkthrough">Product walkthrough</h2>
 <h3 id="accounts-and-authentication">Accounts and authentication</h3>
 <p>Open <strong>Account → Create an account</strong>. Verify your email, then sign in to use <strong>My bookings</strong>. A new account gets the <code>guest</code> role. Sign-in creates a session cookie. With Neon Auth, enter the code from your email on <strong>Verify your email</strong>. With the local provider, follow the verification link. <strong>Forgot your password?</strong> sends a single-use link, and setting a new password revokes existing sessions. When local account emails use the development inbox, open the newest message in <code>.local-mail/</code>. See <a href="#accounts-and-sessions">Accounts and sessions</a>.</p>
@@ -396,15 +390,8 @@ APP_ORIGIN=http://localhost:3174 PORT=3174 npm start
 </tbody>
 </table>
 <p><code>TEST_DATABASE_URL</code> belongs in local testing or CI. Set <code>TRUST_PROXY_HOPS</code> only after checking the fixed trusted proxy path and how it replaces client-supplied forwarded headers. See the <a href="../.env.example">environment template</a>.</p>
-<h3 id="optional-vercel-frontend">Optional Vercel frontend</h3>
-<p>Deploy the repository root as a Vite project with <code>npm run build</code> and output directory <code>client/dist</code>. Save the example below as <code>vercel.json</code> in the repository root, replacing the Render hostname with the assigned service URL. The API rewrite runs before the React Router fallback. Keeping <code>/api</code> on the Vercel origin lets session cookies and same-origin writes work together. Set Render’s <code>APP_ORIGIN</code> to the exact Vercel HTTPS frontend origin and add that origin to Neon’s trusted domains. <a href="https://vercel.com/docs/frameworks/frontend/vite">Vite on Vercel</a> · <a href="https://vercel.com/docs/routing/rewrites">Vercel rewrites</a> · <a href="https://neon.com/docs/auth/guides/configure-domains">Neon trusted domains</a></p>
-<pre><code class="language-json">{
-  &quot;rewrites&quot;: [
-    { &quot;source&quot;: &quot;/api/:path*&quot;, &quot;destination&quot;: &quot;https://your-stay-api.onrender.com/api/:path*&quot; },
-    { &quot;source&quot;: &quot;/(.*)&quot;, &quot;destination&quot;: &quot;/index.html&quot; }
-  ]
-}
-</code></pre>
+<h3 id="vercel-frontend">Vercel frontend</h3>
+<p><a href="../vercel.json"><code>vercel.json</code></a> builds the frontend into <code>client/dist</code> and proxies <code>/api</code> to the live Render service before applying the React Router fallback. Keeping <code>/api</code> on the Vercel origin lets session cookies and same-origin writes work together. For another deployment, update the Render hostname in <code>vercel.json</code>, set Render’s <code>APP_ORIGIN</code> to the exact Vercel HTTPS frontend origin, and add that origin to Neon’s trusted domains. <a href="https://vercel.com/docs/frameworks/frontend/vite">Vite on Vercel</a> · <a href="https://vercel.com/docs/routing/rewrites">Vercel rewrites</a> · <a href="https://neon.com/docs/auth/guides/configure-domains">Neon trusted domains</a></p>
 <p>After deployment, load the homepage and a direct frontend route such as <code>/sign-in</code>, then check <code>/api/search</code> from the frontend origin. Test signup, code delivery to a real inbox, sign-in, password reset, and booking email on the public URL. Test listing photo uploads if Cloudinary is enabled.</p>
 <h2 id="bundled-photography">Bundled photography</h2>
 <p>All nine images are available below. The homepage, authentication screens, and fictional listings use bundled hotel photography. <a href="https://unsplash.com/license">Unsplash license</a></p>
