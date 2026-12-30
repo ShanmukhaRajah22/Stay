@@ -9,6 +9,7 @@ const linkClass = "font-medium text-brand underline decoration-brand/30 underlin
 
 export const router = createBrowserRouter([{
   element: <Shell />,
+  hydrateFallbackElement: <main className="mx-auto mt-12 max-w-6xl px-5 sm:px-8"><p role="status" className="text-stone-600">Loading Stay…</p></main>,
   errorElement: <main className="mx-auto mt-12 max-w-md px-5"><Card title="Something went wrong"><Link className={linkClass} to="/sign-in">Back to Stay</Link></Card></main>,
   children: [
     ...listingRoutes,

@@ -1,11 +1,11 @@
 import { isRouteErrorResponse, Link, useRouteError } from "react-router-dom";
 import type { RouteObject } from "react-router-dom";
 import { loadAdmin } from "../accounts/account.data.ts";
-import { AdminListing } from "./admin/admin-listing-page.tsx";
 import { AdminListings } from "./admin/admin-listings-page.tsx";
-import { createDraft, loadAdminListing, loadAdminListings, loadPublicListing, loadPublicListings, manageListing } from "./listing.data.ts";
+import { createDraft, loadAdminListing, loadAdminListings, loadPublicListing, manageListing } from "./listing.data.ts";
 import { PublicListings } from "./pages/browse-page.tsx";
 import { PublicListing } from "./pages/hotel-page.tsx";
+import { loadHotelSearch } from "./search.data.ts";
 
 function ListingRouteError() {
   const error = useRouteError();
@@ -18,10 +18,13 @@ function ListingRouteError() {
 }
 
 export const listingRoutes: RouteObject[] = [
-  { index: true, loader: loadPublicListings, element: <PublicListings />, errorElement: <ListingRouteError /> },
+  { index: true, loader: loadHotelSearch, element: <PublicListings />, errorElement: <ListingRouteError /> },
   { path: "hotels/:id", loader: loadPublicListing, element: <PublicListing />, errorElement: <ListingRouteError /> },
   { path: "admin", loader: loadAdmin, errorElement: <ListingRouteError />, children: [
     { index: true, loader: loadAdminListings, action: createDraft, element: <AdminListings /> },
-    { path: "listings/:id", loader: loadAdminListing, action: manageListing, element: <AdminListing /> },
+    {
+      path: "listings/:id", loader: loadAdminListing, action: manageListing,
+      lazy: async () => ({ Component: (await import("./admin/admin-listing-page.tsx")).AdminListing }),
+    },
   ] },
 ];

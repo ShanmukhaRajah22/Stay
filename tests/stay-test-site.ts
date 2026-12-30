@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { createApp } from "../server/app.ts";
 import { connectDatabase } from "../server/db/database.ts";
+import type { SaveListingDraft } from "../shared/listings.ts";
 
 export const testPhoto = Buffer.from(
   "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aSakAAAAASUVORK5CYII=", "base64",
@@ -87,13 +88,15 @@ export async function startStayTestSite(databaseUrl: string, options: { clientDi
     return cookie.split(";", 1)[0];
   }
 
-  async function publishHotel(adminCookie: string, timeZone?: string, name = "Mandovi Rooms") {
+  async function publishHotel(adminCookie: string, timeZone?: string, name = "Mandovi Rooms",
+    details?: Partial<Pick<SaveListingDraft, "city" | "amenities">>) {
     const draft = await api("/api/admin/listings", "POST", adminCookie, { name });
     assert.equal(draft.status, 201);
     const { id }: { id: string } = await draft.json();
     const path = `/api/admin/listings/${id}`;
     const saved = await api(path, "PUT", adminCookie, {
       name, address: "12 Bay Road", city: "Panjim", pin: { latitude: 15.49, longitude: 73.82 }, amenities: ["wifi"],
+      ...details,
       ...(timeZone ? { timeZone } : {}),
       roomTypes: [
         { name: "Standard", capacity: 10, maxPartySize: 2, nightlyRatePaise: 375050, beachView: false },

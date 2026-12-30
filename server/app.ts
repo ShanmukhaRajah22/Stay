@@ -13,6 +13,9 @@ import type { ListingImages } from "./features/listings/listing-images.ts";
 import { bookingRoutes } from "./features/bookings/booking.routes.ts";
 import { createBookingController } from "./features/bookings/booking.controller.ts";
 import { createBookingService } from "./features/bookings/booking.service.ts";
+import { createSearchController } from "./features/search/search.controller.ts";
+import { searchRoutes } from "./features/search/search.routes.ts";
+import { createSearchService } from "./features/search/search.service.ts";
 
 type AppOptions = Parameters<typeof createAuth>[0] & {
   checkAuthLimit: CheckAuthLimit;
@@ -38,8 +41,10 @@ export function createApp(options: AppOptions) {
   const listings = createListingController(createListingService(options.db, options.listingImages));
   app.use("/api/admin/listings", accounts.requireSiteAdmin, adminListingRoutes(listings, options.origin));
   app.use("/api/listings", publicListingRoutes(listings));
-  const bookingService = createBookingService(options.db, options.now ?? (() => new Date()));
+  const now = options.now ?? (() => new Date());
+  const bookingService = createBookingService(options.db, now);
   app.use("/api/bookings", bookingRoutes(createBookingController(bookingService, options.origin, accounts.requireAccount)));
+  app.use("/api/search", searchRoutes(createSearchController(createSearchService(options.db, now))));
 
   app.use("/api", (_request, response) => response.status(404).json({ message: "Page not found." }));
   if (options.clientDirectory) {

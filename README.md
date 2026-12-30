@@ -24,6 +24,12 @@ After verifying an account, grant it Site Admin access from a trusted terminal w
 npm run admin:grant -- you@example.com
 ```
 
+## Find a hotel
+
+Search from the homepage by location, dates, guests, nightly budget in INR, amenities, or beach view. Enter both dates to check the inventory for every night of your stay. Without dates, results show matching Room Types and rates. Filters and the page number are part of the URL, which you can share or reload. Each page shows up to nine hotels.
+
+`GET /api/search` validates the query and calls the search service in `server/features/search/`. For example, `/api/search?location=Panjim&amenity=wifi&maxRate=10000&beachView=true` filters published hotels and returns only the matching Room Types.
+
 ## Publish a Hotel Listing
 
 Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in `.env` to enable photo uploads. Keep the API secret on the server. After signing in as a Site Admin, open **Account → Site Admin**, create a draft, and enter the hotel name and address. Add the city separately if useful, then select a point on the map or enter its coordinates. Add exactly three JPEG, PNG, or WebP photos up to 5 MB each, plus two to four Room Types with at least ten rooms per type. Draft photo previews require Site Admin access. Publish when the listing is ready, then open the homepage to see it as a Guest.

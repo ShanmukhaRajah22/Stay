@@ -13,10 +13,6 @@ function adminListingPath(id: string) {
   return `${adminApi}/${encodeURIComponent(id)}`;
 }
 
-export async function loadPublicListings() {
-  return z.array(listingSummary).parse(await (await apiRequest("/api/listings")).json());
-}
-
 export async function loadPublicListing({ params }: LoaderFunctionArgs) {
   return listingDetail.parse(await (await apiRequest(`/api/listings/${encodeURIComponent(params.id ?? "")}`)).json());
 }

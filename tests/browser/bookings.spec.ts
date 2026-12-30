@@ -12,11 +12,14 @@ test("a Guest discovers a hotel, signs in, reserves a room, and cancels it", asy
     const name = `Mandovi Browser Stay ${randomUUID().slice(0, 8)}`;
     const admin = await site.signIn(true);
     const guest = await site.verifiedGuest();
-    await site.publishHotel(admin, undefined, name);
+    const city = `Mandovi ${randomUUID().slice(0, 8)}`;
+    await site.publishHotel(admin, undefined, name, { city });
     await page.route(/^https:\/\/(?:res\.cloudinary\.com|tile\.openstreetmap\.org)\//, (route) =>
       route.fulfill({ contentType: "image/png", body: testPhoto }));
 
     await page.goto(site.origin);
+    await page.getByLabel("Location").fill(city);
+    await page.getByRole("button", { name: "Search hotels" }).click();
     await page.getByRole("link", { name: new RegExp(name) }).click();
     await page.getByRole("link", { name: "Reserve Standard" }).click();
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();

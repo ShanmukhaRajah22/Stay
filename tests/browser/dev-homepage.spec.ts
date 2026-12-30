@@ -7,11 +7,13 @@ import { join, resolve } from "node:path";
 import { expect, test } from "@playwright/test";
 import { createServer as createViteServer } from "vite";
 
-test("Vite loads the homepage JavaScript and forwards listing requests to the API", async ({ page }) => {
+test("Vite loads the homepage JavaScript and forwards search requests to the API", async ({ page }) => {
   const cacheDir = await mkdtemp(join(tmpdir(), "stay-vite-test-"));
   const api = createServer((request, response) => {
-    if (request.url === "/api/listings") {
-      response.writeHead(200, { "Content-Type": "application/json" }).end("[]");
+    if (request.url === "/api/search") {
+      response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({
+        hotels: [], page: 1, totalPages: 1, total: 0, availabilityChecked: false,
+      }));
     } else {
       response.writeHead(404).end();
     }
