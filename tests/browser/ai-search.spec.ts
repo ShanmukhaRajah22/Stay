@@ -20,8 +20,12 @@ test("AI search asks for dates and shows matching hotels through the normal filt
     await site.publishHotel(admin, undefined, "Vista Test Hotel", { city });
     await page.route(/^https:\/\/res\.cloudinary\.com\//, (route) => route.fulfill({ contentType: "image/png", body: testPhoto }));
     await page.goto(site.origin);
-    await expect(page.getByLabel("Describe your stay")).toBeVisible();
-    await page.getByLabel("Describe your stay").fill("What beach-view rooms are available?");
+    const prompt = page.getByRole("textbox", { name: "Describe your stay" });
+    await expect(prompt).toBeVisible();
+    await page.getByRole("button", { name: "Beach views" }).click();
+    await expect(prompt).toHaveValue("Beach-view hotels in Panjim under ₹10,000 with Wi-Fi");
+    await expect(prompt).toBeFocused();
+    await prompt.fill("What beach-view rooms are available?");
     await page.getByRole("button", { name: "Find matches" }).click();
     await expect(page.getByText("What are your check-in and check-out dates?")).toBeVisible();
     await page.getByLabel("AI check-in").fill("2030-01-12");

@@ -24,7 +24,12 @@ test("a Guest discovers a hotel, signs in, reserves a room, and cancels it", asy
     await page.getByRole("link", { name: "Reserve Standard" }).click();
     await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
     await page.getByLabel("Email").fill(guest.email);
-    await page.getByLabel("Password").fill(guest.password);
+    const password = page.getByLabel("Password", { exact: true });
+    await password.fill(guest.password);
+    await page.getByRole("button", { name: "Show password" }).click();
+    await expect(password).toHaveAttribute("type", "text");
+    await page.getByRole("button", { name: "Hide password" }).click();
+    await expect(password).toHaveAttribute("type", "password");
     await page.getByRole("button", { name: "Sign in" }).click();
 
     await expect(page.getByRole("heading", { name: "Reserve a room" })).toBeVisible();
@@ -46,6 +51,12 @@ test("a Guest discovers a hotel, signs in, reserves a room, and cancels it", asy
     await expect(page.getByRole("heading", { name: "Booking cancelled" })).toBeVisible();
     await page.getByRole("link", { name: "My bookings" }).click();
     await expect(historyEntry.getByText("Cancelled", { exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Account", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Your account" })).toBeVisible();
+    await expect(page.getByText(guest.email, { exact: true })).toBeVisible();
+    const accountLinks = page.getByRole("navigation", { name: "Account links" });
+    await expect(accountLinks.getByRole("link", { name: /My bookings/ })).toBeVisible();
+    await expect(accountLinks.getByRole("link", { name: /Site Admin/ })).toHaveCount(0);
   } finally {
     await site.close();
   }

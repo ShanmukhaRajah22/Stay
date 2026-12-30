@@ -35,7 +35,7 @@ test("the mobile hotel page lets a guest sign in and review a completed stay", a
 
     await page.getByRole("link", { name: "Sign in to review" }).click();
     await page.getByLabel("Email").fill(credentials.email);
-    await page.getByLabel("Password").fill(credentials.password);
+    await page.getByLabel("Password", { exact: true }).fill(credentials.password);
     await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(`${site.origin}/hotels/${hotelId}#reviews`);
     await page.locator("label").filter({ has: page.getByRole("radio", { name: "5 stars" }) }).click();
