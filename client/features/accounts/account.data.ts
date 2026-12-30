@@ -81,8 +81,12 @@ export async function verifyAccountEmail({ request }: ActionFunctionArgs): Promi
   if (response.status === 429) return { error: "Too many attempts. Please try again shortly." };
   if (!response.ok) return { error: resend ? "Could not send a new code. Try again shortly." : "This code is invalid or expired. Request a new one." };
   if (resend) return { notice: "If the account needs verification, a new code is on its way." };
+
   const page = new URL(request.url);
-  return redirect(accountPage("/sign-in", accountReturnPath(page.searchParams.get("next"), page.origin), { verified: "1" }));
+  const next = accountReturnPath(page.searchParams.get("next"), page.origin);
+  const verification = z.object({ token: z.string().min(1).nullable() }).safeParse(await response.json().catch(() => null));
+  if (verification.success && verification.data.token) return redirect(next ?? "/account");
+  return redirect(accountPage("/sign-in", next, { verified: "1" }));
 }
 
 const accountSchema = z.object({ name: z.string(), email: z.string(), role: z.enum(accountRoles) });

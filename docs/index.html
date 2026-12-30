@@ -139,7 +139,7 @@ APP_ORIGIN=http://localhost:3174 PORT=3174 npm start
 <p>Open <a href="http://localhost:3174">the Neon-backed local build</a>. Express serves the built frontend and the API from that origin. <code>npm run db:migrate</code> creates the Stay schema. Hotel listings appear when an admin publishes them. To populate a hosted demo, make sure the Neon CLI is linked to the intended project and production branch, pull that branch’s environment, and run <code>npm run db:seed:demo -- --neon-production</code>. The command adds the same fictional catalog as the local demo and skips existing rows on repeat runs.</p>
 <h2 id="product-walkthrough">Product walkthrough</h2>
 <h3 id="accounts-and-authentication">Accounts and authentication</h3>
-<p>Open <strong>Account → Create an account</strong>. Verify your email, then sign in to use <strong>My bookings</strong>. A new account gets the <code>guest</code> role. Sign-in creates a session cookie. With Neon Auth, enter the code from your email on <strong>Verify your email</strong>. With the local provider, follow the verification link. <strong>Forgot your password?</strong> sends a single-use link, and setting a new password revokes existing sessions. When local account emails use the development inbox, open the newest message in <code>.local-mail/</code>. See <a href="#accounts-and-sessions">Accounts and sessions</a>.</p>
+<p>Open <strong>Account → Create an account</strong>. With Neon Auth, enter the six-digit code from your email to sign in automatically and open your account or resume your booking. With the local provider, follow the verification link, then sign in. A new account gets the <code>guest</code> role. <strong>Forgot your password?</strong> sends a single-use link, and setting a new password revokes existing sessions. When local account emails use the development inbox, open the newest message in <code>.local-mail/</code>. See <a href="#accounts-and-sessions">Accounts and sessions</a>.</p>
 <table>
 <thead>
 <tr>
@@ -566,7 +566,7 @@ APP_ORIGIN=http://localhost:3174 PORT=3174 npm start
 <tr>
   <td><code>POST /api/auth/email-otp/verify-email</code></td>
   <td>Neon Auth only. <code>{&quot;email&quot;:&quot;anita@example.com&quot;,&quot;otp&quot;:&quot;123456&quot;}</code> with same-origin <code>Origin</code>.</td>
-  <td><code>200</code> with <code>status: true</code>, <code>token: null</code>, and the verified <code>user</code> under Stay’s branch policy. Sign in after verification.</td>
+  <td><code>200</code> with <code>status: true</code>, the verified <code>user</code>, and a session <code>token</code> plus <code>Set-Cookie</code> when verification signs the guest in. The token is <code>null</code> when Neon does not create a session.</td>
   <td><code>400</code> invalid or expired code or malformed body, <code>403</code> wrong origin, <code>404</code> unavailable in local mode, <code>413</code> over 8 KB, <code>429</code> limited, <code>503</code> limiter unavailable.</td>
 </tr>
 <tr>

@@ -68,7 +68,7 @@ Open [the Neon-backed local build](http://localhost:3174). Express serves the bu
 
 ### Accounts and authentication
 
-Open **Account → Create an account**. Verify your email, then sign in to use **My bookings**. A new account gets the `guest` role. Sign-in creates a session cookie. With Neon Auth, enter the code from your email on **Verify your email**. With the local provider, follow the verification link. **Forgot your password?** sends a single-use link, and setting a new password revokes existing sessions. When local account emails use the development inbox, open the newest message in `.local-mail/`. See [Accounts and sessions](docs/api.md#accounts-and-sessions).
+Open **Account → Create an account**. With Neon Auth, enter the six-digit code from your email to sign in automatically and open your account or resume your booking. With the local provider, follow the verification link, then sign in. A new account gets the `guest` role. **Forgot your password?** sends a single-use link, and setting a new password revokes existing sessions. When local account emails use the development inbox, open the newest message in `.local-mail/`. See [Accounts and sessions](docs/api.md#accounts-and-sessions).
 
 | Sign in | Create an account |
 | --- | --- |

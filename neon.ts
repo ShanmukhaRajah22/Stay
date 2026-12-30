@@ -7,7 +7,7 @@ export default defineConfig({
       requireEmailVerification: true,
       revokeSessionsOnPasswordReset: true,
     },
-    emailVerification: { sendOnSignUp: true, sendOnSignIn: true, autoSignInAfterVerification: false },
+    emailVerification: { sendOnSignUp: true, sendOnSignIn: true, autoSignInAfterVerification: true },
   },
   // Branch policy: per-branch tuning
   branch: (branch) => {
