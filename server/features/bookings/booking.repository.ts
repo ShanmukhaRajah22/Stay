@@ -37,10 +37,14 @@ export async function findGuestCheckout(db: BookingReader, guestId: string, chec
   return existing;
 }
 
-export function findConfirmedRoomBookings(tx: DatabaseTransaction, roomTypeId: string, dates?: BookingDates) {
+export function confirmedBookingsDuring(dates?: BookingDates) {
   const overlaps = dates && and(lt(booking.checkIn, dates.checkOut), gt(booking.checkOut, dates.checkIn));
+  return and(isNull(booking.cancelledAt), overlaps);
+}
+
+export function findConfirmedRoomBookings(tx: DatabaseTransaction, roomTypeId: string, dates?: BookingDates) {
   return tx.select({ checkIn: booking.checkIn, checkOut: booking.checkOut }).from(booking)
-    .where(and(eq(booking.roomTypeId, roomTypeId), isNull(booking.cancelledAt), overlaps));
+    .where(and(eq(booking.roomTypeId, roomTypeId), confirmedBookingsDuring(dates)));
 }
 
 export async function insertBooking(tx: DatabaseTransaction, values: typeof booking.$inferInsert) {

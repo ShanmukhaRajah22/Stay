@@ -7,7 +7,8 @@ const amenity = z.enum(Object.keys(amenities) as (keyof typeof amenities)[]);
 const positiveInteger = z.number().int().min(1).max(2_147_483_647);
 
 export const searchFilters = z.strictObject({
-  location: z.string().trim().min(1).max(100).optional(),
+  location: z.string().trim().min(1).max(100)
+    .refine((location) => !location.includes("\0"), "Enter a valid location.").optional(),
   amenities: z.array(amenity).max(Object.keys(amenities).length).default([]),
   dates: stayDates.optional(),
   maxNightlyRatePaise: positiveInteger.max(maxNightlyRatePaise).optional(),

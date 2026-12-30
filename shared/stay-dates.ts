@@ -19,6 +19,10 @@ export function hotelCalendarDate(now: Date, timeZone: string) {
   return `${value("year")}-${value("month")}-${value("day")}`;
 }
 
+export function isCheckInPast(checkIn: string, timeZone: string, now: Date) {
+  return checkIn < hotelCalendarDate(now, timeZone);
+}
+
 // Compare calendar dates using UTC midnights so a clock change never changes the night count.
 export function stayNights(checkIn: string, checkOut: string) {
   return (Date.parse(`${checkOut}T00:00:00Z`) - Date.parse(`${checkIn}T00:00:00Z`)) / 86_400_000;

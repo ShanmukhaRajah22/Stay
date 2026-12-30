@@ -24,7 +24,10 @@ export function SearchForm({ criteria, error }: { criteria: URLSearchParams; err
     const query = new URLSearchParams();
     for (const field of textFields) {
       const value = fields[field].trim();
-      if (value) query.set(field, value);
+      if (value) {
+        const isNumber = field === "partySize" || field === "maxRate";
+        query.set(field, isNumber ? String(Number(value)) : value);
+      }
     }
     for (const item of selectedAmenities) query.append("amenity", item);
     if (beachView) query.set("beachView", "true");
@@ -33,8 +36,8 @@ export function SearchForm({ criteria, error }: { criteria: URLSearchParams; err
 
   return (
     <form aria-label="Hotel search" onSubmit={submit} className="grid gap-5 rounded-2xl border border-stone-200 bg-white p-4 shadow-sm sm:p-6">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-5 xl:grid-cols-6">
-        <div className="col-span-2 md:col-span-1 xl:col-span-2">
+      <div className="grid grid-cols-1 gap-3 min-[380px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6">
+        <div className="min-[380px]:col-span-2 md:col-span-1 xl:col-span-2">
           <Input id="search-location" label="Location" placeholder="City or address" maxLength={100} value={fields.location}
             onChange={(event) => setFields({ ...fields, location: event.target.value })} />
         </div>

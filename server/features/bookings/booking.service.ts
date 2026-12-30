@@ -1,6 +1,6 @@
 import { stayPrice } from "../../../shared/bookings.ts";
 import type { BookingInput } from "../../../shared/bookings.ts";
-import { hotelCalendarDate } from "../../../shared/stay-dates.ts";
+import { hotelCalendarDate, isCheckInPast } from "../../../shared/stay-dates.ts";
 import type { Database } from "../../db/database.ts";
 import { lockRoomType } from "../../db/room-inventory.ts";
 import { HttpError } from "../../http/http-error.ts";
@@ -9,7 +9,7 @@ import {
   listGuestBookings, markBookingCancelled,
 } from "./booking.repository.ts";
 import type { BookingReader, BookingRow } from "./booking.repository.ts";
-import { peakRoomOccupancy } from "./room-occupancy.ts";
+import { hasRoomForStay } from "./room-occupancy.ts";
 
 function bookingSummary(row: BookingRow) {
   const { id, hotelName, roomTypeName, checkIn, checkOut, partySize, nightlyRatePaise } = row;
@@ -60,7 +60,7 @@ export function createBookingService(db: Database, now: () => Date) {
         if (previous) return { booking: bookingSummary(previous), created: false };
 
         const room = await bookableRoom(tx, input.roomTypeId);
-        if (input.checkIn < hotelCalendarDate(now(), room.timeZone)) {
+        if (isCheckInPast(input.checkIn, room.timeZone, now())) {
           throw new HttpError(422, "Check-in cannot be before today's date at the hotel.");
         }
         if (input.partySize > room.maxPartySize) {
@@ -71,7 +71,7 @@ export function createBookingService(db: Database, now: () => Date) {
         }
 
         const overlapping = await findConfirmedRoomBookings(tx, input.roomTypeId, input);
-        if (peakRoomOccupancy([...overlapping, input]) > room.capacity) {
+        if (!hasRoomForStay(input, overlapping, room.capacity)) {
           throw new HttpError(409, "This Room Type is sold out for at least one of those nights. Try different dates or another room.");
         }
 

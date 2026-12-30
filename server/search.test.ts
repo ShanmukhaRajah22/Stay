@@ -92,3 +92,12 @@ test("dated results use the hotel's calendar and exclude archived listings", asy
   const result = await (await site.api(`/api/search?${query}`)).json();
   assert.deepEqual(result.hotels.map(({ id }: { id: string }) => id), [hotelId]);
 });
+
+test("search rejects filters that PostgreSQL cannot represent", async () => {
+  const invalidDates = await site.api("/api/search?checkIn=0000-01-01&checkOut=0000-01-02");
+  assert.equal(invalidDates.status, 400);
+  assert.match((await invalidDates.json()).message, /valid check-in date/);
+  const invalidLocation = await site.api("/api/search?location=Panjim%00");
+  assert.equal(invalidLocation.status, 400);
+  assert.match((await invalidLocation.json()).message, /valid location/);
+});

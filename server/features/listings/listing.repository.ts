@@ -11,12 +11,16 @@ function publicationFilter(audience: ListingAudience) {
   return audience === "guest" ? eq(hotelListing.status, "published") : undefined;
 }
 
-export function listSummaries(db: Database, audience: ListingAudience) {
+export function listingCoverUrl(db: ListingReader) {
   const cover = db.select({ url: listingPhoto.url }).from(listingPhoto)
     .where(eq(listingPhoto.listingId, hotelListing.id)).orderBy(asc(listingPhoto.position)).limit(1);
+  return sql<string | null>`(${cover})`;
+}
+
+export function listSummaries(db: Database, audience: ListingAudience) {
   return db.select({
     id: hotelListing.id, name: hotelListing.name, status: hotelListing.status,
-    city: hotelListing.city, address: hotelListing.address, coverUrl: audience === "guest" ? sql<string | null>`(${cover})` : sql<null>`null`,
+    city: hotelListing.city, address: hotelListing.address, coverUrl: audience === "guest" ? listingCoverUrl(db) : sql<null>`null`,
   }).from(hotelListing).where(publicationFilter(audience))
     .orderBy(asc(hotelListing.name), asc(hotelListing.id));
 }

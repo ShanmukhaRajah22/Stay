@@ -2,9 +2,13 @@ import { z } from "zod";
 import { maxNightlyRatePaise } from "./listings.ts";
 import { stayNights } from "./stay-dates.ts";
 
+function stayDate(message: string) {
+  return z.iso.date({ error: message }).refine((date) => !date.startsWith("0000-"), message);
+}
+
 export const stayDates = z.object({
-  checkIn: z.iso.date({ error: "Choose a valid check-in date." }),
-  checkOut: z.iso.date({ error: "Choose a valid check-out date." }),
+  checkIn: stayDate("Choose a valid check-in date."),
+  checkOut: stayDate("Choose a valid check-out date."),
 }).refine(({ checkIn, checkOut }) => checkOut > checkIn, {
   path: ["checkOut"], message: "Check-out must be after check-in.",
 });

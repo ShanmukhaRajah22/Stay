@@ -16,3 +16,7 @@ export function peakRoomOccupancy(stays: BookingDates[]) {
   }
   return peak;
 }
+
+export function hasRoomForStay(dates: BookingDates, overlapping: BookingDates[], capacity: number) {
+  return peakRoomOccupancy([...overlapping, dates]) <= capacity;
+}

@@ -1,30 +1,29 @@
-import { and, arrayContains, asc, eq, gt, gte, ilike, isNull, lt, lte, or, sql } from "drizzle-orm";
+import { and, arrayContains, asc, eq, gte, ilike, lte, or, sql } from "drizzle-orm";
 import type { SearchFilters } from "../../../shared/search.ts";
 import type { Database } from "../../db/database.ts";
-import { hotelListing, listingPhoto, roomType } from "../../db/listing-schema.ts";
+import { hotelListing, roomType } from "../../db/listing-schema.ts";
 import { booking } from "../../db/schema.ts";
+import { confirmedBookingsDuring } from "../bookings/booking.repository.ts";
+import { listingCoverUrl } from "../listings/listing.repository.ts";
 
-export function findSearchRooms(db: Database, filters: SearchFilters) {
-  const cover = db.select({ url: listingPhoto.url }).from(listingPhoto)
-    .where(eq(listingPhoto.listingId, hotelListing.id)).orderBy(asc(listingPhoto.position)).limit(1);
+export function findMatchingRoomTypesWithBookings(db: Database, filters: SearchFilters) {
   // Treat SQL wildcard characters as literal characters in the guest's location.
   const location = filters.location && `%${filters.location.replace(/[\\%_]/g, "\\$&")}%`;
   const dates = filters.dates;
   const overlappingBooking = dates ? and(
-    eq(booking.roomTypeId, roomType.id), isNull(booking.cancelledAt),
-    lt(booking.checkIn, dates.checkOut), gt(booking.checkOut, dates.checkIn),
+    eq(booking.roomTypeId, roomType.id), confirmedBookingsDuring(dates),
   ) : sql`false`;
 
   return db.select({
     hotel: {
       id: hotelListing.id, name: hotelListing.name, city: hotelListing.city, address: hotelListing.address,
-      coverUrl: sql<string | null>`(${cover})`, timeZone: hotelListing.timeZone,
+      coverUrl: listingCoverUrl(db), timeZone: hotelListing.timeZone,
     },
-    room: {
+    roomType: {
       id: roomType.id, name: roomType.name, nightlyRatePaise: roomType.nightlyRatePaise,
       maxPartySize: roomType.maxPartySize, beachView: roomType.beachView, capacity: roomType.capacity,
     },
-    stay: { checkIn: booking.checkIn, checkOut: booking.checkOut },
+    bookedStay: { checkIn: booking.checkIn, checkOut: booking.checkOut },
   }).from(hotelListing)
     .innerJoin(roomType, eq(roomType.listingId, hotelListing.id))
     .leftJoin(booking, overlappingBooking)
