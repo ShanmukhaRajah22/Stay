@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 493" role="img" aria-labelledby="title description">
+<title id="title">Natural-language hotel search</title><desc id="description">The AI model interprets the request. The search service supplies the actual results.</desc>
+<defs><pattern id="dots" width="21" height="21" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="#777d88" opacity=".20"/></pattern></defs>
+<rect width="1100" height="493" rx="24" fill="#111316"/><rect width="1100" height="493" rx="24" fill="url(#dots)"/>
+<text x="35" y="49" font-family="Trebuchet MS, system-ui, sans-serif" fill="#f7f2e8" font-size="32" font-weight="700">Natural-language hotel search</text>
+<text x="36" y="79" font-family="Trebuchet MS, system-ui, sans-serif" fill="#a4aeb9" font-size="16" font-weight="400">The AI model interprets the request. The search service supplies the actual results.</text>
+<rect x="35" y="124" width="204" height="94" rx="13" fill="#1b2025"/>
+<path d="M47.9,124.5 Q137.0,122.2 229.9,124.7 Q239.3,125 239.8,136 Q237.7,171.0 239.1,208 Q237.5,217.5 229.9,215.9 Q137.0,215.9 45.4,216.4 Q34.9,217.6 33.0,207 Q37.0,171.0 34.7,135 Q36.6,125.6 48.1,125.4 Z" fill="none" stroke="#9cdec1" stroke-opacity="0.9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M46.8,122.6 Q137.0,125.9 228.9,126.2 Q239.6,125 240.0,136 Q237.9,171.0 240.0,208 Q240.6,216.2 226.8,218.2 Q137.0,217.1 46.7,216.4 Q35.5,218.7 34.9,207 Q33.5,171.0 34.1,135 Q32.9,123.7 47.0,124.8 Z" fill="none" stroke="#9cdec1" stroke-opacity="0.26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="137.0" y="155" font-family="Trebuchet MS, system-ui, sans-serif" fill="#9cdec1" font-size="20" font-weight="700" text-anchor="middle">Guest prompt</text>
+<text x="137.0" y="180" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">Place, preferences and</text>
+<text x="137.0" y="200" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">optional dates</text>
+<rect x="307" y="124" width="218" height="94" rx="13" fill="#1b2025"/>
+<path d="M320.0,123.6 Q416.0,123.7 512.3,124.8 Q523.9,125 524.4,136 Q525.3,171.0 526.0,208 Q523.1,216.8 513.9,217.5 Q416.0,215.9 316.7,216.1 Q306.0,216.9 306.0,207 Q309.0,171.0 308.3,135 Q306.3,125.7 317.5,123.5 Z" fill="none" stroke="#9cdec1" stroke-opacity="0.9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M319.0,124.3 Q416.0,123.7 513.1,126.2 Q525.1,125 524.8,136 Q524.4,171.0 523.4,208 Q524.1,217.8 515.7,218.7 Q416.0,216.6 319.6,216.1 Q306.5,219.5 307.6,207 Q306.7,171.0 306.4,135 Q305.9,123.0 318.8,123.2 Z" fill="none" stroke="#9cdec1" stroke-opacity="0.26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="416.0" y="155" font-family="Trebuchet MS, system-ui, sans-serif" fill="#9cdec1" font-size="20" font-weight="700" text-anchor="middle">Express + Upstash</text>
+<text x="416.0" y="180" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">Validate input, limit</text>
+<text x="416.0" y="200" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">requests and redact</text>
+<rect x="590" y="124" width="196" height="94" rx="13" fill="#1b2025"/>
+<path d="M603.3,123.1 Q688.0,125.2 775.3,123.4 Q787.0,125 785.9,136 Q787.0,171.0 783.9,208 Q784.8,218.0 774.5,216.4 Q688.0,219.4 601.7,217.8 Q590.6,218.8 591.2,207 Q589.0,171.0 591.5,135 Q590.0,124.4 601.5,122.1 Z" fill="none" stroke="#efc885" stroke-opacity="0.9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M603.5,123.8 Q688.0,125.1 776.1,123.6 Q787.6,125 787.8,136 Q785.6,171.0 787.8,208 Q784.7,217.0 775.3,218.1 Q688.0,217.7 600.2,218.0 Q590.7,218.6 589.5,207 Q591.0,171.0 591.4,135 Q588.4,124.1 600.8,123.7 Z" fill="none" stroke="#efc885" stroke-opacity="0.26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="688.0" y="155" font-family="Trebuchet MS, system-ui, sans-serif" fill="#efc885" font-size="20" font-weight="700" text-anchor="middle">Groq tool call</text>
+<text x="688.0" y="180" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">searchHotels returns</text>
+<text x="688.0" y="200" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">structured filters</text>
+<rect x="850" y="124" width="215" height="94" rx="13" fill="#1b2025"/>
+<path d="M861.6,123.0 Q957.5,123.3 1055.4,122.0 Q1063.5,125 1067.0,136 Q1063.6,171.0 1065.3,208 Q1066.2,218.6 1054.1,216.6 Q957.5,219.2 862.0,217.4 Q850.9,216.3 850.9,207 Q851.6,171.0 848.3,135 Q849.6,124.2 860.5,125.1 Z" fill="none" stroke="#a7bef7" stroke-opacity="0.9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M861.9,124.8 Q957.5,126.1 1055.8,124.8 Q1064.3,125 1066.1,136 Q1063.8,171.0 1064.7,208 Q1065.1,219.7 1055.5,218.1 Q957.5,218.0 859.7,217.4 Q848.7,219.4 849.1,207 Q848.4,171.0 849.5,135 Q851.3,124.3 862.5,125.3 Z" fill="none" stroke="#a7bef7" stroke-opacity="0.26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="957.5" y="155" font-family="Trebuchet MS, system-ui, sans-serif" fill="#a7bef7" font-size="20" font-weight="700" text-anchor="middle">Stay validation</text>
+<text x="957.5" y="180" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">Zod checks filters;</text>
+<text x="957.5" y="200" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">server parses dates</text>
+<path d="M242,170 Q274.5,165.0 303,170" fill="none" stroke="#9cdec1" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M242,171 Q269.5,172.0 303,170" fill="none" stroke="#9cdec1" stroke-opacity="0.27" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M292.3,164.6 L303,170 L291.4,175.9" fill="none" stroke="#9cdec1" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M528,170 Q559.5,165.0 587,170" fill="none" stroke="#9cdec1" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M528,171 Q554.5,172.0 587,170" fill="none" stroke="#9cdec1" stroke-opacity="0.27" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M576.3,164.6 L587,170 L575.4,175.9" fill="none" stroke="#9cdec1" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M790,170 Q820.5,165.0 847,170" fill="none" stroke="#9cdec1" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M790,171 Q815.5,172.0 847,170" fill="none" stroke="#9cdec1" stroke-opacity="0.27" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M836.3,164.6 L847,170 L835.4,175.9" fill="none" stroke="#9cdec1" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="850" y="326" width="215" height="94" rx="13" fill="#1b2025"/>
+<path d="M863.0,324.7 Q957.5,327.7 1055.0,327.6 Q1064.1,327 1064.4,338 Q1064.1,373.0 1063.9,410 Q1065.5,419.2 1053.2,419.1 Q957.5,420.3 862.9,418.0 Q850.5,418.6 851.6,409 Q850.5,373.0 850.6,337 Q848.2,324.8 861.4,326.0 Z" fill="none" stroke="#efc885" stroke-opacity="0.9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M863.8,326.7 Q957.5,325.6 1055.5,325.6 Q1065.3,327 1064.0,338 Q1065.2,373.0 1065.7,410 Q1064.6,420.5 1052.9,420.2 Q957.5,418.3 861.4,422.1 Q850.9,421.4 848.1,409 Q852.2,373.0 850.7,337 Q850.7,326.8 861.9,324.1 Z" fill="none" stroke="#efc885" stroke-opacity="0.26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="957.5" y="357" font-family="Trebuchet MS, system-ui, sans-serif" fill="#efc885" font-size="20" font-weight="700" text-anchor="middle">Dates missing?</text>
+<text x="957.5" y="382" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">If needed, return</text>
+<text x="957.5" y="402" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">kind: needs-dates</text>
+<rect x="515" y="326" width="246" height="94" rx="13" fill="#1b2025"/>
+<path d="M528.3,325.5 Q638.0,324.3 751.3,326.0 Q759.2,327 761.0,338 Q762.6,373.0 760.7,410 Q761.1,420.2 750.0,420.8 Q638.0,420.6 524.2,418.0 Q517.0,421.8 513.9,409 Q512.8,373.0 515.3,337 Q514.5,325.3 528.3,325.6 Z" fill="none" stroke="#a7bef7" stroke-opacity="0.9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M527.4,325.0 Q638.0,324.8 749.1,326.3 Q759.3,327 761.1,338 Q760.0,373.0 762.2,410 Q760.9,421.3 751.5,418.7 Q638.0,421.2 527.6,418.5 Q517.0,419.4 517.2,409 Q513.9,373.0 516.7,337 Q513.9,325.2 526.2,327.9 Z" fill="none" stroke="#a7bef7" stroke-opacity="0.26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="638.0" y="357" font-family="Trebuchet MS, system-ui, sans-serif" fill="#a7bef7" font-size="20" font-weight="700" text-anchor="middle">Search service</text>
+<text x="638.0" y="382" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">Apply saved inventory</text>
+<text x="638.0" y="402" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">and published catalog</text>
+<rect x="168" y="326" width="246" height="94" rx="13" fill="#1b2025"/>
+<path d="M182.1,326.7 Q291.0,324.6 401.1,327.2 Q413.0,327 413.5,338 Q411.9,373.0 412.4,410 Q412.7,418.7 402.7,418.2 Q291.0,421.8 180.7,417.9 Q168.6,418.9 168.3,409 Q168.7,373.0 167.0,337 Q169.4,326.5 179.8,327.8 Z" fill="none" stroke="#9cdec1" stroke-opacity="0.9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M178.5,328.1 Q291.0,325.9 401.6,325.0 Q413.2,327 415.6,338 Q412.4,373.0 414.5,410 Q412.6,420.1 403.4,420.7 Q291.0,421.7 177.0,420.3 Q166.4,418.3 168.9,409 Q168.0,373.0 169.8,337 Q167.5,325.3 180.1,325.7 Z" fill="none" stroke="#9cdec1" stroke-opacity="0.26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="291.0" y="357" font-family="Trebuchet MS, system-ui, sans-serif" fill="#9cdec1" font-size="20" font-weight="700" text-anchor="middle">Search results</text>
+<text x="291.0" y="382" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">Matching hotels and</text>
+<text x="291.0" y="402" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">room types</text>
+<path d="M956,224 Q958.0,267.5 956,321" fill="none" stroke="#a4aeb9" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M956,225 Q953.0,274.5 956,321" fill="none" stroke="#a4aeb9" stroke-opacity="0.27" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M961.4,310.3 L956,321 L950.1,309.4" fill="none" stroke="#a4aeb9" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M847,372 Q808.5,367.0 766,372" fill="none" stroke="#9cdec1" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M847,373 Q803.5,374.0 766,372" fill="none" stroke="#9cdec1" stroke-opacity="0.27" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M776.7,377.4 L766,372 L777.6,366.1" fill="none" stroke="#9cdec1" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M510,372 Q466.5,367.0 419,372" fill="none" stroke="#9cdec1" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M510,373 Q461.5,374.0 419,372" fill="none" stroke="#9cdec1" stroke-opacity="0.27" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M429.7,377.4 L419,372 L430.6,366.1" fill="none" stroke="#9cdec1" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="804" y="352" font-family="Trebuchet MS, system-ui, sans-serif" fill="#a4aeb9" font-size="14" font-weight="400" text-anchor="middle">Ready</text>
+<text x="36" y="461" font-family="Trebuchet MS, system-ui, sans-serif" fill="#a4aeb9" font-size="16" font-weight="400">The live evaluations check the tool and date interpretation. Automated tests control provider responses.</text>
+</svg>

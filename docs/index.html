@@ -1,0 +1,888 @@
+<!doctype html>
+<!-- Generated from README.md and docs/api.md by docs/build-dark.py. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stay documentation</title>
+<style>
+:root { color-scheme: dark; background: #08090a; color: #eceeea; font: 16px/1.65 system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; }
+a { color: #a5dfbd; text-underline-offset: .2em; }
+a:hover { color: #fff; }
+a:focus-visible { outline: 2px solid #a5dfbd; outline-offset: 3px; }
+.layout { display: grid; grid-template-columns: 15rem minmax(0, 1fr); gap: clamp(2rem, 5vw, 5rem); max-width: 100rem; margin: 0 auto; padding: 3rem clamp(1.2rem, 5vw, 4rem); }
+nav { position: sticky; top: 2rem; align-self: start; border-right: 1px solid #252a2b; padding-right: 1.25rem; }
+nav a { display: block; padding: .33rem 0; color: #d7dfd9; text-decoration: none; font-size: .9rem; }
+nav a:hover { text-decoration: underline; }
+nav strong { display: block; margin: .75rem 0 .4rem; color: #a5dfbd; }
+nav .brand { font: 2.6rem/1 Georgia, serif; color: #f1ecda; margin-bottom: 1.25rem; }
+main { min-width: 0; }
+h1, h2, h3 { color: #f3efe0; line-height: 1.15; scroll-margin-top: 1.5rem; }
+h1 { font: clamp(3rem, 8vw, 5.6rem)/.95 Georgia, serif; margin: 0 0 1.4rem; }
+h2 { font: clamp(2rem, 5vw, 3rem)/1.08 Georgia, serif; margin: 3rem 0 1rem; }
+h3 { font-size: 1.3rem; margin: 2.3rem 0 .8rem; }
+p, ul, ol { max-width: 80ch; }
+main > p:has(> img) { max-width: none; }
+img { display: block; max-width: 100%; height: auto; border-radius: .65rem; }
+pre, table { max-width: 100%; margin: 1.2rem 0; }
+pre { padding: 1.1rem; border: 1px solid #292f30; border-radius: .65rem; overflow: auto; background: #111416; }
+code { font: .9em/1.5 ui-monospace, monospace; color: #e9d8af; }
+:not(pre) > code { background: #161a1c; padding: .08em .25em; border-radius: .25em; overflow-wrap: anywhere; }
+table { display: block; overflow-x: auto; border-spacing: 0; }
+th, td { padding: .65rem .85rem; text-align: left; vertical-align: top; border-bottom: 1px solid #262b2e; }
+th { background: #161a1c; color: #f1ecda; }
+td:has(img) { min-width: 10rem; width: 1%; padding: .35rem; }
+td:has(img) img { width: 100%; }
+#stay-api-reference { border-top: 1px solid #2a3430; padding-top: 3.5rem; margin-top: 4rem; }
+@media (max-width: 800px) { .layout { display: block; padding-top: 1.5rem; } nav { position: static; border-right: 0; border-bottom: 1px solid #292f30; padding: 0 0 1rem; margin-bottom: 2rem; } nav a { display: inline-block; margin-right: .9rem; } nav .brand { display: block; } }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav aria-label="Documentation contents"><a class="brand" href="#stay">Stay.</a><strong>Guide</strong><a href="#quick-start">Quick start</a><a href="#product-walkthrough">Product walkthrough</a><a href="#architecture">Architecture</a><a href="#file-structure">File structure</a><a href="#checks">Checks</a><a href="#bundled-photography">Bundled photography</a><strong>API reference</strong><a href="#conventions">Conventions</a><a href="#accounts-and-sessions">Accounts and sessions</a><a href="#public-listings-and-reviews">Public listings and reviews</a><a href="#site-admin-listings">Site Admin listings</a><a href="#bookings">Bookings</a><a href="#search-and-ai">Search and AI</a></nav>
+<main><h1 id="stay">Stay</h1>
+<p>Stay is a hotel discovery and booking app. Guests can compare room types, search in their own words, reserve a room, and review a completed stay. Site Admins manage hotel listings and inventory.</p>
+<p><a href="#quick-start">Quick start</a> · <a href="#product-walkthrough">Product walkthrough</a> · <a href="#architecture">Architecture</a> · <a href="#file-structure">File structure</a> · <a href="#api-endpoints">API endpoints</a> · <a href="#checks">Checks</a> · <a href="#stay">Dark documentation</a></p>
+<p><img src="images/home.webp" alt="Stay homepage with hotel photography and standard search filters" /></p>
+<p><a href="images/home-mobile.webp">Mobile homepage</a> · <a href="images/footer.webp">Site footer</a></p>
+<h2 id="what-is-implemented">What is implemented?</h2>
+<ul>
+<li><strong>Double-booking protection.</strong> PostgreSQL locks the Room Type row while checkout checks confirmed bookings for each night and saves the reservation. When two guests compete for the last room, the real-database test expects one <code>201 Created</code> and one <code>409 Conflict</code>. Retrying the same checkout ID with the original input returns the original booking.</li>
+<li><strong>AI tool-call evaluations.</strong> Four live Groq cases cover hotel filters and prices, missing dates, dates written in words, and shorthand INR. All four passed on <code>openai/gpt-oss-20b</code> during this documentation update. Automated tests also check tool-call handling, provider errors, rate limits, and the browser flow with controlled provider responses.</li>
+</ul>
+<h2 id="quick-start">Quick start</h2>
+<p>Use Node.js 22.18 or newer and PostgreSQL. Create <code>stay</code> for development and <code>stay_test</code> for tests. Separate Neon databases also work. Copy <code>.env.example</code>, edit the two connection URLs for your setup, and put the output of the <code>node</code> command into <code>BETTER_AUTH_SECRET</code> in <code>.env</code>.</p>
+<pre><code class="language-bash">npm ci
+cp .env.example .env
+node -e &quot;console.log(require('node:crypto').randomBytes(32).toString('base64url'))&quot;
+npm run db:migrate
+npm run db:seed:demo
+npm run dev
+</code></pre>
+<p>Open <a href="http://127.0.0.1:5173">the local app</a>. <code>APP_ORIGIN</code> must match the browser origin. Vite forwards <code>/api</code> to Express. The demo seed is optional and accepts only the local <code>stay</code> database. It adds 24 fictional hotels in Panjim, Kochi, Jaipur, and Puducherry, each with three bundled photos, two or three room types, and two labeled sample reviews. You can rerun it to fill in missing sample data without duplicating those rows.</p>
+<h2 id="product-walkthrough">Product walkthrough</h2>
+<h3 id="accounts-and-authentication">Accounts and authentication</h3>
+<p>Open <strong>Account → Create an account</strong>. Verify your email, then sign in to use <strong>My bookings</strong>. A new account gets the <code>guest</code> role. Sign-in creates a Better Auth session cookie. <strong>Forgot your password?</strong> sends a single-use link, and setting a new password revokes existing sessions. When Resend is unset in development, open the newest message in <code>.local-mail/</code> and follow its link. For the request and response contracts, see <a href="#accounts-and-sessions">Accounts and sessions</a>.</p>
+<table>
+<thead>
+<tr>
+  <th>Sign in</th>
+  <th>Create an account</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><img src="images/sign-in.webp" alt="Sign-in page and show-password control" /></td>
+  <td><img src="images/sign-up.webp" alt="Registration form with name, email and password" /></td>
+</tr>
+<tr>
+  <td><strong>Request a reset</strong></td>
+  <td><strong>Set a new password</strong></td>
+</tr>
+<tr>
+  <td><img src="images/forgot-password.webp" alt="Password reset request form" /></td>
+  <td><img src="images/reset-password.webp" alt="Set a new password form" /></td>
+</tr>
+</tbody>
+</table>
+<p><img src="images/account.webp" alt="Account page with guest details, bookings and sign-out" /></p>
+<h3 id="browse-and-filter-hotels">Browse and filter hotels</h3>
+<p>Search by city or address, date range, party size, budget per night, amenities, or beach view. For example, <a href="http://127.0.0.1:5173/?location=Panjim&amp;amenity=wifi&amp;maxRate=10000">look for Panjim hotels with Wi-Fi under ₹10,000</a>. With both dates present, Stay checks inventory on every night. Without dates, it shows matching room types and prices. Each page shows up to nine hotels. The URL preserves filters and page number. See <a href="#search-and-ai">Search and AI</a>.</p>
+<p><img src="images/search.webp" alt="Search results with hotel cards and matching room types" /></p>
+<h3 id="ask-ai">Ask AI</h3>
+<p>Try “Find beach-view hotels in Panjim under ₹10,000 per night with Wi-Fi and parking.” Stay validates and rate-limits the request before Groq calls the <code>searchHotels</code> tool. The tool extracts filters. Stay parses dates from the original request, validates the result with Zod, and queries PostgreSQL through the same search service as the form. Requests for availability without dates produce a check-in and check-out prompt. Try ISO dates or a range such as <code>May 14 to May 16, 2030</code>.</p>
+<p>Set <code>GROQ_API_KEY</code> and both Upstash settings to enable AI search. <code>openai/gpt-oss-20b</code> is the default. Set <code>GROQ_MODEL=openai/gpt-oss-120b</code> to use the larger model. The screenshot uses a controlled tool response so the flow can be reproduced independently of provider quota. <a href="https://console.groq.com/docs/tool-use/overview">Groq tool use</a> · <a href="https://console.groq.com/docs/rate-limits">Groq rate limits</a></p>
+<p><img src="images/ai-search.webp" alt="AI search composer with an editable prompt and a follow-up date request" /></p>
+<h3 id="hotel-details-and-reviews">Hotel details and reviews</h3>
+<p>Open a hotel to see its three photos, amenities, room types, prices, reviews, and an interactive Leaflet map using OpenStreetMap tiles. A signed-in guest can post one rating and written review per hotel on or after the checkout date in the hotel’s time zone. Cancelled stays do not qualify. The displayed count and average use verified guest reviews. The demo’s sample reviews are labeled. See <a href="#public-listings-and-reviews">Public listings and reviews</a>.</p>
+<p><img src="images/hotel.webp" alt="Hotel page with photo gallery and links to rooms, reviews and location" /></p>
+<table>
+<thead>
+<tr>
+  <th>Room options</th>
+  <th>Guest reviews</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><img src="images/hotel-rooms.webp" alt="Room type cards with price, guest capacity and booking link" /></td>
+  <td><img src="images/reviews.webp" alt="Hotel reviews with verified total, sample labels and review sign-in link" /></td>
+</tr>
+</tbody>
+</table>
+<p><img src="images/hotel-map.webp" alt="Hotel location displayed on the interactive map" /></p>
+<h3 id="book-and-cancel-a-stay">Book and cancel a stay</h3>
+<p>Choose <strong>Reserve room</strong> for one room type. Sign in, enter check-in and checkout dates and the party size, then confirm the total. One booking reserves one room from that room type. The checkout date is excluded from the nights charged. The confirmed rate is stored with the booking. Payment is arranged separately with the hotel.</p>
+<p>Open <strong>Account → My bookings</strong> to see the confirmation or cancel before the local check-in date begins. The cancelled booking stays in your history and the nights can be reserved again. See <a href="#bookings">Booking API</a>.</p>
+<table>
+<thead>
+<tr>
+  <th>Checkout</th>
+  <th>Confirmation</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><img src="images/checkout.webp" alt="Checkout form with dates, guest count and total" /></td>
+  <td><img src="images/booking-confirmation.webp" alt="Confirmed booking with dates and price breakdown" /></td>
+</tr>
+<tr>
+  <td><strong>My bookings</strong></td>
+  <td><strong>Cancellation</strong></td>
+</tr>
+<tr>
+  <td><img src="images/my-bookings.webp" alt="Guest booking history" /></td>
+  <td><img src="images/booking-cancelled.webp" alt="Cancelled booking and its retained record" /></td>
+</tr>
+</tbody>
+</table>
+<h3 id="create-and-manage-listings">Create and manage listings</h3>
+<p>Verify the admin account first, then grant its role from a trusted terminal with database access. Set the three Cloudinary variables to enable uploads.</p>
+<pre><code class="language-bash">npm run admin:grant -- admin@example.com
+</code></pre>
+<p>Open <strong>Account → Site Admin</strong>. Create a draft, enter an address, drop a map pin or enter coordinates, and confirm its time zone. New drafts default to <code>Asia/Kolkata</code>. Add exactly three JPEG, PNG, or WebP images up to 5 MB each, and two to four room types, each with at least ten rooms. Draft photo previews require Site Admin access.</p>
+<p>After publication, use the listing editor to change room capacity and nightly rates. Capacity must still cover previously confirmed stays. The saved rate on existing bookings is preserved. Use <strong>Archive listing</strong> to remove it from public search and close new checkout while retaining existing booking history. Set a time zone for older published hotels that lack one before they can take bookings. See <a href="#site-admin-listings">Site Admin listings</a>.</p>
+<p><img src="images/admin-list.webp" alt="Admin listings with statuses and new draft action" /></p>
+<table>
+<thead>
+<tr>
+  <th>Draft editor</th>
+  <th>Published listing management</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><img src="images/admin-draft.webp" alt="Draft editor with hotel name, address, location and amenities" /></td>
+  <td><img src="images/admin-published.webp" alt="Published room type editor with rates, inventory and archive action" /></td>
+</tr>
+</tbody>
+</table>
+<h3 id="email-rate-limits-and-diagnostics">Email, rate limits and diagnostics</h3>
+<p>Leave <code>RESEND_API_KEY</code> and <code>EMAIL_FROM</code> unset in development to write emails to <code>.local-mail/</code>. To send real account and booking email, verify a Resend domain and configure the sender on that domain. A booking is saved before its confirmation or cancellation email is attempted. Failures are recorded as <code>booking.email.failed</code>. Delivery is attempted once per status change. <a href="https://resend.com/docs/dashboard/domains/introduction">Resend verified domains</a></p>
+<p>Upstash sets per-IP limits of 10 account attempts and 5 AI searches per minute. Better Auth has an in-memory limiter for local accounts when Redis is unavailable by configuration. Copy the HTTP <code>X-Request-Id</code> to find the request’s structured log. Set <code>SENTRY_DSN</code> for optional error reports. Logs and Sentry use the route template and safe failure categories and omit raw URLs, request bodies, cookies, credentials, and provider error text. <a href="https://docs.sentry.io/platforms/javascript/guides/node/">Sentry for Node.js</a></p>
+<h2 id="architecture">Architecture</h2>
+<p><img src="diagrams/architecture.svg" alt="Dark sketch diagram showing the React client, Express layers, database and external providers" /></p>
+<p>The browser and API share an origin in production. React Router loaders call Express. Controllers parse input, services apply rules, and repositories query PostgreSQL through Drizzle. Shared Zod schemas keep UI and server contracts aligned. Booking availability is derived from room capacity and overlapping confirmed bookings rather than a per-night count stored in Redis.</p>
+<h3 id="booking-concurrency">Booking concurrency</h3>
+<p><img src="diagrams/booking.svg" alt="Dark sketch diagram showing sequential PostgreSQL row locks and the one success plus one conflict outcome" /></p>
+<p>The transaction uses <code>SELECT … FOR UPDATE</code> on the selected Room Type. After the previous holder commits, the next checkout reads the latest confirmed bookings and checks every night in <code>[checkIn, checkOut)</code>. Cancellations, inventory edits, and archiving use the same locks. A unique key on guest and checkout ID protects against duplicate submissions, including a simultaneous retry sent to another room type. See <a href="../server/db/room-inventory.ts">inventory lock code</a>, <a href="../server/features/bookings/booking.service.ts">booking service</a>, and <a href="../server/bookings.test.ts">concurrent booking tests</a>.</p>
+<h3 id="ai-search-flow">AI search flow</h3>
+<p><img src="diagrams/ai-search.svg" alt="Dark sketch diagram showing the five steps from prompt validation through Groq to database-backed search" /></p>
+<p>The model produces a search plan. Stay checks the tool output, derives calendar dates locally, and asks for missing dates or runs the regular search. The AI endpoint does not write listings, accounts, or reservations. The live evaluation focuses on filter interpretation and date behavior; the HTTP and browser suites cover result retrieval and the product flow. See the <a href="../server/integrations/groq-search.ts">Groq adapter</a> and <a href="../server/eval-ai-search.ts">evaluation cases</a>.</p>
+<h2 id="file-structure">File structure</h2>
+<p><img src="diagrams/folders.svg" alt="Dark sketch diagram showing the client, server, shared contracts, tests and docs folders" /></p>
+<pre><code class="language-text">Stay/
+├── client/
+│   ├── app/                     React Router, layout, header and footer
+│   ├── components/ui/           Shared input, button, card and pagination
+│   ├── features/
+│   │   ├── accounts/            Sign-in, registration, reset and profile
+│   │   ├── bookings/            Checkout, history and booking details
+│   │   └── listings/            Browse, AI, hotels, reviews and admin editor
+│   ├── lib/                     Browser HTTP and currency/date helpers
+│   └── public/images/stay/       Bundled hotel photography
+├── server/
+│   ├── app.ts                   API composition and error handling
+│   ├── index.ts                 Startup, providers and runtime configuration
+│   ├── features/                Accounts, bookings, listings and search
+│   ├── db/                      Drizzle schemas, database and inventory locks
+│   ├── http/                    Request validation and diagnostics
+│   ├── integrations/            Groq, Resend and Sentry adapters
+│   ├── migrations/              Versioned PostgreSQL SQL
+│   ├── *.test.ts                 HTTP and integration tests
+│   └── eval-ai-search.ts         Live Groq evaluation
+├── shared/                      Zod contracts and shared domain rules
+├── tests/browser/               Playwright user journeys
+├── docs/                        API reference, screenshots and diagrams
+├── .env.example                 Environment variable names and local examples
+└── AGENTS.md                    Contributor workflow
+</code></pre>
+<h2 id="api-endpoints">API endpoints</h2>
+<p>The tables in the <a href="#stay-api-reference">API reference</a> document all 33 explicit endpoints, including HTTP methods, authentication, inputs, success bodies, and specific errors. The examples show path and query parameters, raw image uploads, redirects, and JSON request and response types.</p>
+<table>
+<thead>
+<tr>
+  <th>Group</th>
+  <th>Routes</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><a href="#accounts-and-sessions">Accounts and sessions</a></td>
+  <td><code>POST /api/auth/sign-up/email</code>, <code>POST /api/auth/sign-in/email</code>, <code>POST /api/auth/sign-out</code>, <code>POST /api/auth/send-verification-email</code>, <code>GET /api/auth/verify-email</code>, <code>POST /api/auth/request-password-reset</code>, <code>GET /api/auth/reset-password/:token</code>, <code>POST /api/auth/reset-password</code>, <code>GET /api/session</code>, <code>GET /api/admin/access</code></td>
+</tr>
+<tr>
+  <td><a href="#public-listings-and-reviews">Public listings and reviews</a></td>
+  <td><code>GET /api/listings</code>, <code>GET /api/listings/:id</code>, <code>GET /api/listings/:id/reviews</code>, <code>POST /api/listings/:id/reviews</code></td>
+</tr>
+<tr>
+  <td><a href="#site-admin-listings">Site Admin listings</a></td>
+  <td><code>GET /api/admin/listings</code>, <code>POST /api/admin/listings</code>, <code>GET /api/admin/listings/:id</code>, <code>PUT /api/admin/listings/:id</code>, <code>POST /api/admin/listings/:id/photos</code>, <code>GET /api/admin/listings/:id/photos/:photoId/preview</code>, <code>DELETE /api/admin/listings/:id/photos/:photoId</code>, <code>PATCH /api/admin/listings/:id/time-zone</code>, <code>PATCH /api/admin/listings/:id/room-types/:roomTypeId</code>, <code>POST /api/admin/listings/:id/publish</code>, <code>POST /api/admin/listings/:id/archive</code></td>
+</tr>
+<tr>
+  <td><a href="#bookings">Bookings</a></td>
+  <td><code>GET /api/bookings/checkout/:roomTypeId</code>, <code>POST /api/bookings</code>, <code>GET /api/bookings</code>, <code>GET /api/bookings/:id</code>, <code>POST /api/bookings/:id/cancel</code></td>
+</tr>
+<tr>
+  <td><a href="#search-and-ai">Search and AI</a></td>
+  <td><code>GET /api/search</code>, <code>GET /api/search/ai</code>, <code>POST /api/search/ai</code></td>
+</tr>
+</tbody>
+</table>
+<h2 id="checks">Checks</h2>
+<table>
+<thead>
+<tr>
+  <th>Command</th>
+  <th>What it verifies</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>npm test</code></td>
+  <td>HTTP and integration tests with <code>TEST_DATABASE_URL</code>, including competing checkout and admin edits, account sessions, reviews, and AI error handling.</td>
+</tr>
+<tr>
+  <td><code>npm run test:browser</code></td>
+  <td>Builds the client and runs Playwright. Install Chromium with <code>npx playwright install chromium</code> or use installed Chrome via <code>STAY_BROWSER_CHANNEL=chrome</code>.</td>
+</tr>
+<tr>
+  <td><code>npm run typecheck</code></td>
+  <td>Checks TypeScript across the browser, server, and tests.</td>
+</tr>
+<tr>
+  <td><code>npm run build</code></td>
+  <td>Runs the type check and builds <code>client/dist/</code>.</td>
+</tr>
+<tr>
+  <td><code>npm run eval:ai-search</code></td>
+  <td>Uses the configured <code>GROQ_MODEL</code> and makes one live Groq tool call for each of the four evaluation prompts. Requires <code>GROQ_API_KEY</code>.</td>
+</tr>
+<tr>
+  <td><code>npm run db:generate -- --name your_change</code></td>
+  <td>Generates a migration from schema changes. Review it before applying <code>npm run db:migrate</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="production-configuration">Production configuration</h2>
+<p>Set <code>APP_ORIGIN</code> to the public HTTPS origin and configure the production database, auth secret, Resend, and Upstash variables from <a href="../.env.example"><code>.env.example</code></a>. Configure Cloudinary for listing uploads, Groq for AI search, and Sentry for diagnostics as needed. Express serves the client and API on the same origin. Set <code>TRUST_PROXY_HOPS</code> only behind a fixed trusted proxy path that replaces client-supplied forwarded headers.</p>
+<pre><code class="language-bash">npm run db:migrate
+npm run build
+NODE_ENV=production npm start
+</code></pre>
+<h2 id="bundled-photography">Bundled photography</h2>
+<p>All nine images are available below. The homepage, authentication screens, and fictional listings use bundled hotel photography. <a href="https://unsplash.com/license">Unsplash license</a></p>
+<table>
+<thead>
+<tr>
+  <th></th>
+  <th></th>
+  <th></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><img src="../client/public/images/stay/hero.webp" alt="Stay homepage hero photograph" /></td>
+  <td><img src="../client/public/images/stay/courtyard.webp" alt="Courtyard and pool at dusk" /></td>
+  <td><img src="../client/public/images/stay/palms.webp" alt="Palms beside a hotel pavilion" /></td>
+</tr>
+<tr>
+  <td><img src="../client/public/images/stay/pool.webp" alt="Pool beside a hotel" /></td>
+  <td><img src="../client/public/images/stay/retreat.webp" alt="Hotel retreat by a pool" /></td>
+  <td><img src="../client/public/images/stay/room.webp" alt="Hotel guest room" /></td>
+</tr>
+<tr>
+  <td><img src="../client/public/images/stay/suite.webp" alt="Hotel suite" /></td>
+  <td><img src="../client/public/images/stay/terrace.webp" alt="Palm-lined terrace at sunset" /></td>
+  <td><img src="../client/public/images/stay/waterside.webp" alt="Waterfront hotel" /></td>
+</tr>
+</tbody>
+</table>
+<h2 id="read-the-dark-edition">Read the dark edition</h2>
+<p>Open <a href="#stay"><code>docs/index.html</code></a> in a browser from a checkout. It includes the walkthrough and full API reference on a black background. GitHub chooses the README background from your theme settings. <a href="https://docs.github.com/en/get-started/accessibility/managing-your-theme-settings">GitHub appearance settings</a></p>
+<p>To regenerate the offline page after editing Markdown, run the following from the repository root. This uses a separate Python environment for the documentation renderer.</p>
+<pre><code class="language-bash">python3 -m venv /tmp/stay-docs-venv
+/tmp/stay-docs-venv/bin/pip install 'mistune==3.1.4'
+/tmp/stay-docs-venv/bin/python docs/build-dark.py
+</code></pre>
+
+<h1 id="stay-api-reference">Stay API reference</h1>
+<p><a href="#stay">Back to the walkthrough</a></p>
+<h2 id="conventions">Conventions</h2>
+<p>For local requests use <code>http://127.0.0.1:5173</code>. Replace <code>:id</code>, <code>:roomTypeId</code>, <code>:photoId</code>, and <code>:token</code> with real values. JSON writes use <code>Content-Type: application/json</code>. Photo upload uses a raw image body. Use the session cookie set by sign-in for authenticated requests. For writes that require a same-origin request, send <code>Origin</code> equal to <code>APP_ORIGIN</code>. The browser supplies it on the app’s POST, PUT, PATCH and DELETE requests. The API returns an <code>X-Request-Id</code> for tracing.</p>
+<p>Listing, room type, checkout, review, and photo IDs are UUID strings. Booking dates are <code>YYYY-MM-DD</code> in the hotel’s time zone, and checkout is exclusive. Amounts named <code>*Paise</code> are integer paise. For example, <code>325000</code> is ₹3,250. The <code>maxRate</code> search query uses rupees. <code>204</code> means successful with an empty body; <code>302</code> means follow <code>Location</code>. Tables list expected route-specific errors. An unexpected server failure can also return <code>500</code>.</p>
+<h3 id="error-responses">Error responses</h3>
+<p>Most Stay endpoints return the same JSON shape. The status code distinguishes the failure.</p>
+<pre><code class="language-json">{
+  &quot;message&quot;: &quot;Sign in to continue.&quot;
+}
+</code></pre>
+<p>Better Auth endpoints under <code>/api/auth/</code> may return a library <code>code</code> alongside <code>message</code>; Stay’s rate-limit or availability responses use the simpler shape. Auth email endpoints can instead redirect the browser with an <code>error</code> query parameter. Here is a library example.</p>
+<pre><code class="language-json">{
+  &quot;code&quot;: &quot;INVALID_EMAIL_OR_PASSWORD&quot;,
+  &quot;message&quot;: &quot;Invalid email or password&quot;
+}
+</code></pre>
+<table>
+<thead>
+<tr>
+  <th>HTTP status</th>
+  <th>Meaning and representative response</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>400 Bad Request</code></td>
+  <td>Malformed JSON, invalid parameters or invalid input on account, listing, and search routes. Example <code>{&quot;message&quot;:&quot;The request is not valid JSON.&quot;}</code>.</td>
+</tr>
+<tr>
+  <td><code>401 Unauthorized</code></td>
+  <td>Missing account session or rejected credentials. Example <code>{&quot;message&quot;:&quot;Sign in to continue.&quot;}</code>.</td>
+</tr>
+<tr>
+  <td><code>403 Forbidden</code></td>
+  <td>Wrong origin, missing Site Admin role, unverified account, or ineligible review. Example <code>{&quot;message&quot;:&quot;Site Admin access is required.&quot;}</code>.</td>
+</tr>
+<tr>
+  <td><code>404 Not Found</code></td>
+  <td>Unknown route, existing resource outside the caller’s access, or unavailable resource. Example <code>{&quot;message&quot;:&quot;Booking not found.&quot;}</code>.</td>
+</tr>
+<tr>
+  <td><code>409 Conflict</code></td>
+  <td>Sold-out inventory, changed rate, reused checkout ID with different input, duplicate review, or incompatible listing state. Example <code>{&quot;message&quot;:&quot;You have already reviewed this hotel.&quot;}</code>.</td>
+</tr>
+<tr>
+  <td><code>413 Payload Too Large</code></td>
+  <td>Payload exceeded the route limit. Example <code>{&quot;message&quot;:&quot;The Booking request is too large.&quot;}</code>.</td>
+</tr>
+<tr>
+  <td><code>415 Unsupported Media Type</code></td>
+  <td>Invalid photo MIME or bytes, or compressed image upload. Example <code>{&quot;message&quot;:&quot;Choose a JPEG, PNG, or WebP photo.&quot;}</code>.</td>
+</tr>
+<tr>
+  <td><code>422 Unprocessable Content</code></td>
+  <td>A listing does not meet publish rules, or booking or review input fails validation. Example <code>{&quot;message&quot;:&quot;Add exactly three photos before publishing.&quot;}</code>.</td>
+</tr>
+<tr>
+  <td><code>429 Too Many Requests</code></td>
+  <td>An account or AI request hit a limit. Stay’s rate limiter sets <code>Retry-After</code> in seconds.</td>
+</tr>
+<tr>
+  <td><code>500 Internal Server Error</code></td>
+  <td>Unexpected failure. Example <code>{&quot;message&quot;:&quot;Something went wrong. Please try again shortly.&quot;}</code>.</td>
+</tr>
+<tr>
+  <td><code>502 Bad Gateway</code></td>
+  <td>The photo provider could not save the image. Example <code>{&quot;message&quot;:&quot;The photo service could not save that image. Try again.&quot;}</code>.</td>
+</tr>
+<tr>
+  <td><code>503 Service Unavailable</code></td>
+  <td>A required provider, limiter, or provider configuration is unavailable. Example <code>{&quot;message&quot;:&quot;AI search is temporarily unavailable. You can still use the hotel filters.&quot;}</code>.</td>
+</tr>
+</tbody>
+</table>
+<h2 id="accounts-and-sessions">Accounts and sessions</h2>
+<p>Use verified email/password accounts. Registration requires a name of 1–100 characters, a valid email of up to 254 characters, and a password of 12–128 characters. Role assignment is separate from registration. Account mutations use Better Auth’s origin checks. The app uses same-origin callback URLs. Auth rate limits apply to sign-up, sign-in, verification resend, reset request, and reset submission.</p>
+<table>
+<thead>
+<tr>
+  <th>Method and path</th>
+  <th>Input example</th>
+  <th>Success</th>
+  <th>Route-specific failures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>POST /api/auth/sign-up/email</code></td>
+  <td><code>{&quot;name&quot;:&quot;Anita Patel&quot;,&quot;email&quot;:&quot;anita@example.com&quot;,&quot;password&quot;:&quot;example-password&quot;,&quot;callbackURL&quot;:&quot;/sign-in?verified=1&quot;}</code>. Optional <code>callbackURL</code>, <code>image</code>, <code>rememberMe</code>.</td>
+  <td><code>200</code> <a href="#authentication-response-examples">Sign-up response</a> and a verification email for the new account.</td>
+  <td><code>400</code> invalid fields, <code>403</code> forbidden callback or origin, <code>429</code> limited, <code>503</code> limiter unavailable.</td>
+</tr>
+<tr>
+  <td><code>POST /api/auth/sign-in/email</code></td>
+  <td><code>{&quot;email&quot;:&quot;anita@example.com&quot;,&quot;password&quot;:&quot;example-password&quot;}</code>. Optional <code>callbackURL</code> and <code>rememberMe</code>.</td>
+  <td><code>200</code> <a href="#authentication-response-examples">Sign-in response</a> and <code>Set-Cookie</code>. With a callback, the response also has <code>Location</code>.</td>
+  <td><code>400</code> invalid fields, <code>401</code> invalid credentials, <code>403</code> email unverified or origin forbidden, <code>429</code>, <code>503</code>.</td>
+</tr>
+<tr>
+  <td><code>POST /api/auth/sign-out</code></td>
+  <td>Session cookie if signed in. No body for this app.</td>
+  <td><code>200</code> <code>{&quot;success&quot;:true}</code> and cookie cleared.</td>
+  <td><code>403</code> rejected origin.</td>
+</tr>
+<tr>
+  <td><code>POST /api/auth/send-verification-email</code></td>
+  <td><code>{&quot;email&quot;:&quot;anita@example.com&quot;,&quot;callbackURL&quot;:&quot;/sign-in?verified=1&quot;}</code>. Callback optional.</td>
+  <td><code>200</code> <code>{&quot;status&quot;:true}</code>. An unsigned request can receive the same response even when no email is sent.</td>
+  <td><code>400</code> invalid email or signed-in email mismatch/already verified, <code>403</code> rejected origin or callback, <code>429</code>, <code>503</code>.</td>
+</tr>
+<tr>
+  <td><code>GET /api/auth/verify-email</code></td>
+  <td><code>?token=example-token&amp;callbackURL=%2Fsign-in%3Fverified%3D1</code>. Callback optional.</td>
+  <td><code>302</code> with <code>Location: /sign-in?verified=1</code>, or <code>200</code> <code>{&quot;status&quot;:true,&quot;user&quot;:null}</code> without a callback.</td>
+  <td><code>400</code> missing token, <code>401</code> invalid/expired token without a callback, or <code>302</code> with an <code>error</code> query parameter for the callback. Untrusted callback returns <code>403</code>.</td>
+</tr>
+<tr>
+  <td><code>POST /api/auth/request-password-reset</code></td>
+  <td><code>{&quot;email&quot;:&quot;anita@example.com&quot;,&quot;redirectTo&quot;:&quot;/reset-password&quot;}</code>. Supply <code>redirectTo</code> for the app flow.</td>
+  <td><code>200</code> <a href="#authentication-response-examples">Reset request response</a>, including for an unknown email.</td>
+  <td><code>400</code> invalid email, <code>403</code> rejected origin/redirect, <code>429</code>, <code>503</code>.</td>
+</tr>
+<tr>
+  <td><code>GET /api/auth/reset-password/:token</code></td>
+  <td><code>GET /api/auth/reset-password/example-token?callbackURL=%2Freset-password</code>.</td>
+  <td><code>302</code> with <code>Location: /reset-password?token=example-token</code>.</td>
+  <td>Missing callback or invalid/expired token redirects with <code>error=INVALID_TOKEN</code>. Untrusted callback returns <code>403</code>.</td>
+</tr>
+<tr>
+  <td><code>POST /api/auth/reset-password</code></td>
+  <td><code>{&quot;token&quot;:&quot;example-token&quot;,&quot;newPassword&quot;:&quot;new-example-password&quot;}</code>. Put the token in the JSON body for Stay.</td>
+  <td><code>200</code> <code>{&quot;status&quot;:true}</code> and old sessions revoked.</td>
+  <td><code>400</code> invalid, expired, or consumed token or invalid password, <code>403</code> rejected origin, <code>429</code>, <code>503</code>.</td>
+</tr>
+<tr>
+  <td><code>GET /api/session</code></td>
+  <td>Session cookie; no query or body.</td>
+  <td><code>200</code> <code>{&quot;name&quot;:&quot;Anita Patel&quot;,&quot;email&quot;:&quot;anita@example.com&quot;,&quot;role&quot;:&quot;guest&quot;}</code>. Role is <code>guest</code> or <code>site-admin</code>.</td>
+  <td><code>401</code> no valid session.</td>
+</tr>
+<tr>
+  <td><code>GET /api/admin/access</code></td>
+  <td>Site Admin session cookie; no query or body.</td>
+  <td><code>204</code> empty body.</td>
+  <td><code>401</code> no session, <code>403</code> caller is a guest.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="authentication-response-examples">Authentication response examples</h3>
+<p><strong>Sign-up, <code>200</code>.</strong> The cookie is issued later, when the verified guest signs in.</p>
+<pre><code class="language-json">{
+  &quot;token&quot;: null,
+  &quot;user&quot;: {
+    &quot;id&quot;: &quot;example-user-id&quot;,
+    &quot;name&quot;: &quot;Anita Patel&quot;,
+    &quot;email&quot;: &quot;anita@example.com&quot;,
+    &quot;emailVerified&quot;: false,
+    &quot;image&quot;: null,
+    &quot;createdAt&quot;: &quot;2030-01-06T11:30:00.000Z&quot;,
+    &quot;updatedAt&quot;: &quot;2030-01-06T11:30:00.000Z&quot;,
+    &quot;role&quot;: &quot;guest&quot;
+  }
+}
+</code></pre>
+<p><strong>Sign-in, <code>200</code>.</strong> This example has no callback. <code>user</code> has the same fields as above. A callback adds <code>url</code> and sets <code>redirect</code> to <code>true</code>. The token shown here stands for a private value.</p>
+<pre><code class="language-json">{
+  &quot;redirect&quot;: false,
+  &quot;token&quot;: &quot;example-session-token&quot;,
+  &quot;user&quot;: {
+    &quot;id&quot;: &quot;example-user-id&quot;,
+    &quot;name&quot;: &quot;Anita Patel&quot;,
+    &quot;email&quot;: &quot;anita@example.com&quot;,
+    &quot;emailVerified&quot;: true,
+    &quot;image&quot;: null,
+    &quot;createdAt&quot;: &quot;2030-01-06T11:30:00.000Z&quot;,
+    &quot;updatedAt&quot;: &quot;2030-01-06T11:31:00.000Z&quot;,
+    &quot;role&quot;: &quot;guest&quot;
+  }
+}
+</code></pre>
+<p><strong>Password reset request, <code>200</code>.</strong> The response is the same for known and unknown email addresses.</p>
+<pre><code class="language-json">{
+  &quot;status&quot;: true,
+  &quot;message&quot;: &quot;If this email exists in our system, check your email for the reset link&quot;
+}
+</code></pre>
+<h2 id="public-listings-and-reviews">Public listings and reviews</h2>
+<p>Use search to filter and paginate. The listing endpoints below give the published catalog and detail pages. Review summaries can include the session when deciding whether the caller can post.</p>
+<table>
+<thead>
+<tr>
+  <th>Method and path</th>
+  <th>Input</th>
+  <th>Success</th>
+  <th>Route-specific failures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>GET /api/listings</code></td>
+  <td>Public; no query or body.</td>
+  <td><code>200</code> array of <a href="#listing-response-examples">ListingSummary</a>; empty <code>[]</code> when no hotels are published.</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td><code>GET /api/listings/:id</code></td>
+  <td>Public; listing UUID.</td>
+  <td><code>200</code> <a href="#listing-response-examples">ListingDetail</a>.</td>
+  <td><code>404</code> invalid UUID, missing, draft, or archived listing.</td>
+</tr>
+<tr>
+  <td><code>GET /api/listings/:id/reviews</code></td>
+  <td>Listing UUID; optional session cookie.</td>
+  <td><code>200</code> <a href="#review-response-example">ListingReviews</a>, <code>Cache-Control: private, no-store</code>.</td>
+  <td><code>404</code> invalid UUID or listing is missing or unpublished.</td>
+</tr>
+<tr>
+  <td><code>POST /api/listings/:id/reviews</code></td>
+  <td>Listing UUID, account cookie and <code>Origin</code>. <code>{&quot;rating&quot;:5,&quot;comment&quot;:&quot;The room was quiet and comfortable.&quot;}</code>. Rating is an integer 1–5 and comment is 1–1000 characters after trimming.</td>
+  <td><code>201</code> <code>{&quot;id&quot;:&quot;c5e9962b-f1d5-4c64-b083-aaf46382ef5b&quot;}</code>.</td>
+  <td><code>400</code> malformed JSON, <code>401</code> no session, <code>403</code> wrong origin or no completed, non-cancelled stay, <code>404</code> unavailable listing, <code>409</code> already reviewed, <code>413</code> over 8 KB, <code>422</code> invalid input.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="listing-response-examples">Listing response examples</h3>
+<p><strong>ListingSummary.</strong> <code>coverUrl</code> is a URL, a bundled photo path, or <code>null</code>. The public collection contains only <code>published</code>; the admin collection also uses <code>draft</code> and <code>archived</code> and returns <code>coverUrl: null</code>.</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;8a73d150-e1c6-4f33-9be0-000000000001&quot;,
+  &quot;name&quot;: &quot;Casa Brisa&quot;,
+  &quot;status&quot;: &quot;published&quot;,
+  &quot;city&quot;: &quot;Panjim&quot;,
+  &quot;address&quot;: &quot;Panjim, Goa&quot;,
+  &quot;coverUrl&quot;: &quot;/images/stay/palms.webp&quot;
+}
+</code></pre>
+<p><strong>ListingDetail.</strong> Each photo has an <code>id</code> and <code>url</code>. Each room type has the same fields as the draft input plus an <code>id</code>. The example keeps array items short; published listings have three photos and two to four room types. <code>timeZone</code> and <code>pin</code> can be null. Draft photos use authenticated preview URLs.</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;8a73d150-e1c6-4f33-9be0-000000000001&quot;,
+  &quot;name&quot;: &quot;Casa Brisa&quot;,
+  &quot;status&quot;: &quot;published&quot;,
+  &quot;city&quot;: &quot;Panjim&quot;,
+  &quot;address&quot;: &quot;Panjim, Goa&quot;,
+  &quot;timeZone&quot;: &quot;Asia/Kolkata&quot;,
+  &quot;pin&quot;: { &quot;latitude&quot;: 15.4989, &quot;longitude&quot;: 73.8278 },
+  &quot;amenities&quot;: [&quot;wifi&quot;, &quot;parking&quot;, &quot;breakfast&quot;, &quot;pool&quot;],
+  &quot;photos&quot;: [
+    { &quot;id&quot;: &quot;4078baae-80f0-4f43-9dab-06e09c05916b&quot;, &quot;url&quot;: &quot;/images/stay/palms.webp&quot; }
+  ],
+  &quot;roomTypes&quot;: [
+    {
+      &quot;id&quot;: &quot;f7d54409-da02-4d26-821b-89052d44914c&quot;,
+      &quot;name&quot;: &quot;Classic Room&quot;,
+      &quot;capacity&quot;: 12,
+      &quot;maxPartySize&quot;: 2,
+      &quot;nightlyRatePaise&quot;: 325000,
+      &quot;beachView&quot;: false
+    }
+  ]
+}
+</code></pre>
+<h3 id="review-response-example">Review response example</h3>
+<p><strong>ListingReviews.</strong> <code>average</code> is <code>null</code> when there are no verified reviews, even if sample entries exist. <code>viewer</code> is <code>sign-in</code>, <code>stay-required</code>, <code>eligible</code>, or <code>reviewed</code>. There are up to 12 recent entries, with verified reviews first. Public review entries omit guest identifiers and email addresses.</p>
+<pre><code class="language-json">{
+  &quot;average&quot;: 5,
+  &quot;count&quot;: 1,
+  &quot;viewer&quot;: &quot;reviewed&quot;,
+  &quot;entries&quot;: [
+    {
+      &quot;id&quot;: &quot;c5e9962b-f1d5-4c64-b083-aaf46382ef5b&quot;,
+      &quot;rating&quot;: 5,
+      &quot;comment&quot;: &quot;The room was quiet and comfortable.&quot;,
+      &quot;date&quot;: &quot;2030-01-14&quot;,
+      &quot;sample&quot;: false
+    }
+  ]
+}
+</code></pre>
+<h2 id="site-admin-listings">Site Admin listings</h2>
+<p>All routes below require a Site Admin session. Missing session returns <code>401</code>, and a guest role returns <code>403</code>. Writes require the same-origin <code>Origin</code> header. A path referring to a nonexistent resource or an invalid UUID returns <code>404</code> unless noted. The create, save, and patch JSON routes limit request bodies to 32 KB.</p>
+<table>
+<thead>
+<tr>
+  <th>Method and path</th>
+  <th>Input</th>
+  <th>Success</th>
+  <th>Other route-specific failures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>GET /api/admin/listings</code></td>
+  <td>No query or body.</td>
+  <td><code>200</code> array of <a href="#listing-response-examples">ListingSummary</a>.</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td><code>POST /api/admin/listings</code></td>
+  <td><code>{&quot;name&quot;:&quot;Panjim Courtyard&quot;}</code>. Name 1–120 characters.</td>
+  <td><code>201</code> <code>{&quot;id&quot;:&quot;8a73d150-e1c6-4f33-9be0-000000000001&quot;}</code>.</td>
+  <td><code>400</code> invalid or malformed input, <code>413</code> too large.</td>
+</tr>
+<tr>
+  <td><code>GET /api/admin/listings/:id</code></td>
+  <td>Listing UUID.</td>
+  <td><code>200</code> <a href="#listing-response-examples">ListingDetail</a>, including draft preview URLs when applicable.</td>
+  <td><code>404</code> missing listing.</td>
+</tr>
+<tr>
+  <td><code>PUT /api/admin/listings/:id</code></td>
+  <td>Listing UUID and the <a href="#save-a-draft">draft input</a>.</td>
+  <td><code>204</code> empty; replaces the editable details and room type list.</td>
+  <td><code>400</code> malformed or invalid fields, <code>409</code> already published or archived, <code>413</code> too large.</td>
+</tr>
+<tr>
+  <td><code>POST /api/admin/listings/:id/photos</code></td>
+  <td>Draft UUID; raw JPEG, PNG or WebP bytes and matching <code>Content-Type</code>. Up to 5 MB.</td>
+  <td><code>201</code> <code>{id, url}</code>. Example <code>url</code> is <code>/api/admin/listings/&lt;listing-id&gt;/photos/&lt;photo-id&gt;/preview</code>.</td>
+  <td><code>409</code> non-draft or all three slots are occupied, <code>413</code> too large, <code>415</code> unusable or compressed image, <code>502</code> upload failed, <code>503</code> image provider unconfigured.</td>
+</tr>
+<tr>
+  <td><code>GET /api/admin/listings/:id/photos/:photoId/preview</code></td>
+  <td>Listing and photo UUIDs. No JSON.</td>
+  <td><code>302</code> with an image URL in <code>Location</code>.</td>
+  <td><code>404</code> photo not found on listing, <code>503</code> image provider unconfigured.</td>
+</tr>
+<tr>
+  <td><code>DELETE /api/admin/listings/:id/photos/:photoId</code></td>
+  <td>Draft and photo UUIDs; no body.</td>
+  <td><code>204</code> empty.</td>
+  <td><code>404</code> photo or listing missing, <code>409</code> listing no longer a draft, <code>503</code> image provider unconfigured.</td>
+</tr>
+<tr>
+  <td><code>PATCH /api/admin/listings/:id/time-zone</code></td>
+  <td>Listing UUID; <code>{&quot;timeZone&quot;:&quot;Asia/Kolkata&quot;}</code>. Fills a missing zone on a published listing.</td>
+  <td><code>204</code> empty.</td>
+  <td><code>400</code> invalid zone or malformed JSON, <code>409</code> no eligible published listing with a missing zone, <code>413</code> too large.</td>
+</tr>
+<tr>
+  <td><code>PATCH /api/admin/listings/:id/room-types/:roomTypeId</code></td>
+  <td>Listing and room type UUIDs; <code>{&quot;capacity&quot;:12,&quot;nightlyRatePaise&quot;:375000}</code>. Provide at least one of the two fields.</td>
+  <td><code>204</code> empty.</td>
+  <td><code>400</code> invalid body or capacity below 10, <code>404</code> room type missing or belongs to another listing, <code>409</code> listing not published or new capacity conflicts with confirmed nights, <code>413</code> too large.</td>
+</tr>
+<tr>
+  <td><code>POST /api/admin/listings/:id/publish</code></td>
+  <td>Draft UUID; no body. Requires address, pin, time zone, exactly three photos, and two to four room types with ten or more rooms each.</td>
+  <td><code>200</code> <code>{&quot;id&quot;:&quot;8a73d150-e1c6-4f33-9be0-000000000001&quot;,&quot;status&quot;:&quot;published&quot;}</code>.</td>
+  <td><code>404</code> missing listing, <code>409</code> no longer a draft, <code>422</code> publication requirements incomplete.</td>
+</tr>
+<tr>
+  <td><code>POST /api/admin/listings/:id/archive</code></td>
+  <td>Listing UUID; no body.</td>
+  <td><code>204</code> empty, including when already archived.</td>
+  <td><code>404</code> missing listing, <code>409</code> draft must be published before archiving.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="save-a-draft">Save a draft</h3>
+<p>Use <code>PUT /api/admin/listings/:id</code>. <code>city</code> and <code>address</code> can be empty during drafting, <code>pin</code> can be <code>null</code>, and <code>timeZone</code> is optional. Amenities are <code>wifi</code>, <code>parking</code>, <code>breakfast</code>, <code>pool</code>, <code>air-conditioning</code>, and <code>restaurant</code>. Room names must be distinct within a listing, with up to four room types in a draft. Rates and capacities must be positive integers.</p>
+<pre><code class="language-json">{
+  &quot;name&quot;: &quot;Panjim Courtyard&quot;,
+  &quot;city&quot;: &quot;Panjim&quot;,
+  &quot;address&quot;: &quot;12 Bay Road, Panjim, Goa&quot;,
+  &quot;timeZone&quot;: &quot;Asia/Kolkata&quot;,
+  &quot;pin&quot;: { &quot;latitude&quot;: 15.4989, &quot;longitude&quot;: 73.8278 },
+  &quot;amenities&quot;: [&quot;wifi&quot;, &quot;parking&quot;],
+  &quot;roomTypes&quot;: [
+    { &quot;name&quot;: &quot;Classic Room&quot;, &quot;capacity&quot;: 12, &quot;maxPartySize&quot;: 2, &quot;nightlyRatePaise&quot;: 350000, &quot;beachView&quot;: false },
+    { &quot;name&quot;: &quot;Sea View Suite&quot;, &quot;capacity&quot;: 10, &quot;maxPartySize&quot;: 4, &quot;nightlyRatePaise&quot;: 600000, &quot;beachView&quot;: true }
+  ]
+}
+</code></pre>
+<p>A photo upload sends the file bytes directly. Run this with an authenticated admin cookie jar, the UUID of your draft in <code>STAY_LISTING_ID</code>, and a local WebP file. For a command-line session, <code>curl -c stay-cookies.txt</code> saves the cookie from the sign-in endpoint. Keep the cookie jar private.</p>
+<pre><code class="language-bash">curl -i -b stay-cookies.txt \
+  -H 'Origin: http://127.0.0.1:5173' \
+  -H 'Content-Type: image/webp' \
+  --data-binary @hotel.webp \
+  &quot;http://127.0.0.1:5173/api/admin/listings/${STAY_LISTING_ID}/photos&quot;
+</code></pre>
+<h2 id="bookings">Bookings</h2>
+<p>Every booking route needs an account cookie. The <code>POST</code> routes also need <code>Origin</code>. An account can read or cancel only its own bookings. An attempt to access another guest’s booking returns the same <code>404</code> as an unknown booking.</p>
+<table>
+<thead>
+<tr>
+  <th>Method and path</th>
+  <th>Input</th>
+  <th>Success</th>
+  <th>Route-specific failures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>GET /api/bookings/checkout/:roomTypeId</code></td>
+  <td>Room type UUID; no query or body.</td>
+  <td><code>200</code> <a href="#booking-examples">CheckoutRoom</a>, the current rate and hotel-local date.</td>
+  <td><code>401</code> no session, <code>404</code> missing or unpublished room, <code>409</code> hotel has no time zone.</td>
+</tr>
+<tr>
+  <td><code>POST /api/bookings</code></td>
+  <td><a href="#booking-examples">CreateBooking input</a> with a fresh <code>checkoutId</code> for a new checkout.</td>
+  <td><code>201</code> <a href="#booking-examples">BookingView</a>. An exact retry by the same guest returns <code>200</code> with the existing booking.</td>
+  <td><code>400</code> malformed JSON, <code>401</code> no session, <code>403</code> origin, <code>404</code> unavailable room, <code>409</code> sold out, rate changed, missing time zone, or the checkout ID is tied to different input, <code>413</code> over 8 KB, <code>422</code> invalid dates or party size.</td>
+</tr>
+<tr>
+  <td><code>GET /api/bookings</code></td>
+  <td>Session cookie; no query or body.</td>
+  <td><code>200</code> array of <a href="#booking-examples">BookingView</a>, including cancelled bookings; <code>[]</code> when none exist.</td>
+  <td><code>401</code> no session.</td>
+</tr>
+<tr>
+  <td><code>GET /api/bookings/:id</code></td>
+  <td>Booking UUID.</td>
+  <td><code>200</code> <a href="#booking-examples">BookingView</a> plus <code>canCancel: boolean</code>.</td>
+  <td><code>401</code> no session, <code>404</code> missing or belongs to another guest.</td>
+</tr>
+<tr>
+  <td><code>POST /api/bookings/:id/cancel</code></td>
+  <td>Booking UUID; no body.</td>
+  <td><code>200</code> <a href="#booking-examples">BookingView</a> with <code>status: &quot;cancelled&quot;</code>. A repeat before check-in returns the same cancelled record.</td>
+  <td><code>401</code> no session, <code>403</code> origin, <code>404</code> missing or belongs to another guest, <code>409</code> cancellation window closed.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="booking-examples">Booking examples</h3>
+<p><strong>CheckoutRoom, <code>200</code>.</strong> <code>today</code> is the date at the hotel.</p>
+<pre><code class="language-json">{
+  &quot;hotelId&quot;: &quot;8a73d150-e1c6-4f33-9be0-000000000001&quot;,
+  &quot;hotelName&quot;: &quot;Casa Brisa&quot;,
+  &quot;roomTypeId&quot;: &quot;f7d54409-da02-4d26-821b-89052d44914c&quot;,
+  &quot;roomTypeName&quot;: &quot;Classic Room&quot;,
+  &quot;maxPartySize&quot;: 2,
+  &quot;nightlyRatePaise&quot;: 325000,
+  &quot;timeZone&quot;: &quot;Asia/Kolkata&quot;,
+  &quot;today&quot;: &quot;2030-01-06&quot;
+}
+</code></pre>
+<p><strong>CreateBooking input.</strong> Use the rate from checkout and pass a UUID you generate once for that checkout. Use a check-in date on or after <code>today</code> and a checkout after check-in.</p>
+<pre><code class="language-json">{
+  &quot;checkoutId&quot;: &quot;2e7c811e-54a4-42c2-9a8c-a25f35f47fc5&quot;,
+  &quot;roomTypeId&quot;: &quot;f7d54409-da02-4d26-821b-89052d44914c&quot;,
+  &quot;checkIn&quot;: &quot;2030-01-12&quot;,
+  &quot;checkOut&quot;: &quot;2030-01-14&quot;,
+  &quot;partySize&quot;: 2,
+  &quot;expectedNightlyRatePaise&quot;: 325000
+}
+</code></pre>
+<p><strong>BookingView, <code>201</code> for a new booking.</strong> Confirmation and cancellation use the same fields. Only the detail route adds <code>canCancel</code>.</p>
+<pre><code class="language-json">{
+  &quot;id&quot;: &quot;f035b4bb-3cbe-4f13-b5a6-03a387e9f47c&quot;,
+  &quot;hotelName&quot;: &quot;Casa Brisa&quot;,
+  &quot;roomTypeName&quot;: &quot;Classic Room&quot;,
+  &quot;checkIn&quot;: &quot;2030-01-12&quot;,
+  &quot;checkOut&quot;: &quot;2030-01-14&quot;,
+  &quot;partySize&quot;: 2,
+  &quot;nightlyRatePaise&quot;: 325000,
+  &quot;nights&quot;: 2,
+  &quot;totalPaise&quot;: 650000,
+  &quot;status&quot;: &quot;confirmed&quot;
+}
+</code></pre>
+<p>A competing booking that loses the last room receives <code>409</code>.</p>
+<pre><code class="language-json">{
+  &quot;message&quot;: &quot;This Room Type is sold out for at least one of those nights. Try different dates or another room.&quot;
+}
+</code></pre>
+<h2 id="search-and-ai">Search and AI</h2>
+<table>
+<thead>
+<tr>
+  <th>Method and path</th>
+  <th>Input</th>
+  <th>Success</th>
+  <th>Route-specific failures</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>GET /api/search</code></td>
+  <td><a href="#search-parameters">Search query</a>. No account required.</td>
+  <td><code>200</code> <a href="#search-response-example">SearchResults</a>.</td>
+  <td><code>400</code> invalid query or incomplete date pair.</td>
+</tr>
+<tr>
+  <td><code>GET /api/search/ai</code></td>
+  <td>No query or body.</td>
+  <td><code>200</code> <code>{&quot;enabled&quot;:true}</code> or <code>{&quot;enabled&quot;:false}</code> based on server configuration.</td>
+  <td>—</td>
+</tr>
+<tr>
+  <td><code>POST /api/search/ai</code></td>
+  <td>Same-origin <code>Origin</code> and <code>{&quot;prompt&quot;:&quot;Find hotels in Panjim under ₹10,000 with Wi-Fi&quot;}</code>. No account required. Prompt is 1–400 characters after trimming.</td>
+  <td><code>200</code> <a href="#ai-response-examples">AI response</a> with either <code>kind: &quot;needs-dates&quot;</code> or <code>kind: &quot;results&quot;</code>.</td>
+  <td><code>400</code> malformed, invalid or disallowed prompt, <code>403</code> origin, <code>413</code> over 4 KB, <code>429</code> rate limit, <code>503</code> AI disabled, unavailable, or invalid provider response.</td>
+</tr>
+</tbody>
+</table>
+<h3 id="search-parameters">Search parameters</h3>
+<table>
+<thead>
+<tr>
+  <th>Query parameter</th>
+  <th>Format and example</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+  <td><code>location</code></td>
+  <td>City or address text, up to 100 characters. Example <code>Panjim</code>.</td>
+</tr>
+<tr>
+  <td><code>amenity</code></td>
+  <td>Repeat per amenity. Example <code>amenity=wifi&amp;amenity=parking</code>. Uses the amenity identifiers from <a href="#save-a-draft">draft input</a>.</td>
+</tr>
+<tr>
+  <td><code>checkIn</code>, <code>checkOut</code></td>
+  <td>Send both ISO dates or omit both. Example <code>2030-01-12</code> and <code>2030-01-14</code>.</td>
+</tr>
+<tr>
+  <td><code>partySize</code></td>
+  <td>Positive integer. Example <code>2</code>.</td>
+</tr>
+<tr>
+  <td><code>maxRate</code></td>
+  <td>Positive rupees per night with up to two decimals. Example <code>10000</code>.</td>
+</tr>
+<tr>
+  <td><code>beachView</code></td>
+  <td>Literal <code>true</code> or omit.</td>
+</tr>
+<tr>
+  <td><code>page</code></td>
+  <td>Positive integer; defaults to 1. Too-large pages clamp to the last page.</td>
+</tr>
+</tbody>
+</table>
+<pre><code class="language-bash">curl 'http://127.0.0.1:5173/api/search?location=Panjim&amp;amenity=wifi&amp;maxRate=10000&amp;beachView=true&amp;page=1'
+</code></pre>
+<h3 id="search-response-example">Search response example</h3>
+<p><code>hotels</code> contains up to nine entries. Each hotel only includes room types that match the search. <code>total</code> is the count before pagination; zero matches produce <code>hotels: []</code>, <code>page: 1</code>, and <code>totalPages: 1</code>. <code>availabilityChecked</code> is true when a date pair supplied the availability check.</p>
+<pre><code class="language-json">{
+  &quot;hotels&quot;: [
+    {
+      &quot;id&quot;: &quot;8a73d150-e1c6-4f33-9be0-000000000001&quot;,
+      &quot;name&quot;: &quot;Casa Brisa&quot;,
+      &quot;city&quot;: &quot;Panjim&quot;,
+      &quot;address&quot;: &quot;Panjim, Goa&quot;,
+      &quot;coverUrl&quot;: &quot;/images/stay/palms.webp&quot;,
+      &quot;roomTypes&quot;: [
+        { &quot;id&quot;: &quot;f7d54409-da02-4d26-821b-89052d44914c&quot;, &quot;name&quot;: &quot;Sea View Suite&quot;, &quot;nightlyRatePaise&quot;: 540000, &quot;maxPartySize&quot;: 4, &quot;beachView&quot;: true }
+      ]
+    }
+  ],
+  &quot;page&quot;: 1,
+  &quot;totalPages&quot;: 1,
+  &quot;total&quot;: 1,
+  &quot;availabilityChecked&quot;: false
+}
+</code></pre>
+<h3 id="ai-response-examples">AI response examples</h3>
+<p><code>filters</code> always has an <code>amenities</code> array. Optional fields are <code>location</code>, <code>maxNightlyRatePaise</code>, <code>partySize</code>, <code>beachView: true</code>, and <code>dates: { checkIn, checkOut }</code>.</p>
+<p><strong>Needs dates, <code>200</code>.</strong> For “Are any rooms available in Kochi with breakfast?”, keep the returned filters and collect both dates before requesting regular search.</p>
+<pre><code class="language-json">{
+  &quot;kind&quot;: &quot;needs-dates&quot;,
+  &quot;filters&quot;: { &quot;location&quot;: &quot;Kochi&quot;, &quot;amenities&quot;: [&quot;breakfast&quot;] }
+}
+</code></pre>
+<p><strong>Results, <code>200</code>.</strong> The <code>results</code> property has the regular search response type. This example has no matches.</p>
+<pre><code class="language-json">{
+  &quot;kind&quot;: &quot;results&quot;,
+  &quot;filters&quot;: { &quot;location&quot;: &quot;Panjim&quot;, &quot;amenities&quot;: [&quot;wifi&quot;], &quot;maxNightlyRatePaise&quot;: 1000000 },
+  &quot;results&quot;: { &quot;hotels&quot;: [], &quot;page&quot;: 1, &quot;totalPages&quot;: 1, &quot;total&quot;: 0, &quot;availabilityChecked&quot;: false }
+}
+</code></pre>
+</main>
+</div>
+</body>
+</html>

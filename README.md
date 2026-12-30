@@ -1,87 +1,210 @@
 # Stay
 
-Stay is a hotel discovery and reservation project. Guests can browse published hotels and reserve rooms, and Site Admins can prepare and publish Hotel Listings.
+Stay is a hotel discovery and booking app. Guests can compare room types, search in their own words, reserve a room, and review a completed stay. Site Admins manage hotel listings and inventory.
 
-## Run locally
+[Quick start](#quick-start) · [Product walkthrough](#product-walkthrough) · [Architecture](#architecture) · [File structure](#file-structure) · [API endpoints](#api-endpoints) · [Checks](#checks) · [Dark documentation](docs/index.html)
 
-Use Node.js 22.18 or newer and PostgreSQL. Create two databases, `stay` and `stay_test`, or use separate Neon databases. Copy the example environment and set both connection URLs for your database user. Generate a unique auth secret and put it in `BETTER_AUTH_SECRET`.
+![Stay homepage with hotel photography and standard search filters](docs/images/home.webp)
+
+[Mobile homepage](docs/images/home-mobile.webp) · [Site footer](docs/images/footer.webp)
+
+## What is implemented?
+
+- **Double-booking protection.** PostgreSQL locks the Room Type row while checkout checks confirmed bookings for each night and saves the reservation. When two guests compete for the last room, the real-database test expects one `201 Created` and one `409 Conflict`. Retrying the same checkout ID with the original input returns the original booking.
+- **AI tool-call evaluations.** Four live Groq cases cover hotel filters and prices, missing dates, dates written in words, and shorthand INR. All four passed on `openai/gpt-oss-20b` during this documentation update. Automated tests also check tool-call handling, provider errors, rate limits, and the browser flow with controlled provider responses.
+
+## Quick start
+
+Use Node.js 22.18 or newer and PostgreSQL. Create `stay` for development and `stay_test` for tests. Separate Neon databases also work. Copy `.env.example`, edit the two connection URLs for your setup, and put the output of the `node` command into `BETTER_AUTH_SECRET` in `.env`.
 
 ```bash
 npm ci
 cp .env.example .env
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
 npm run db:migrate
+npm run db:seed:demo
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173`. The Vite client forwards `/api` requests to Express. Use the same browser origin as `APP_ORIGIN` so Better Auth can check requests and build working email links. Keep `.env` private.
+Open [the local app](http://127.0.0.1:5173). `APP_ORIGIN` must match the browser origin. Vite forwards `/api` to Express. The demo seed is optional and accepts only the local `stay` database. It adds 24 fictional hotels in Panjim, Kochi, Jaipur, and Puducherry, each with three bundled photos, two or three room types, and two labeled sample reviews. You can rerun it to fill in missing sample data without duplicating those rows.
 
-Sign up and open the verification link from the newest message in `.local-mail/`. Password reset works the same way. In local mode Better Auth also applies in-memory rate limits. To use distributed rate limits, configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
+## Product walkthrough
 
-After verifying an account, grant it Site Admin access from a trusted terminal with database access.
+### Accounts and authentication
+
+Open **Account → Create an account**. Verify your email, then sign in to use **My bookings**. A new account gets the `guest` role. Sign-in creates a Better Auth session cookie. **Forgot your password?** sends a single-use link, and setting a new password revokes existing sessions. When Resend is unset in development, open the newest message in `.local-mail/` and follow its link. For the request and response contracts, see [Accounts and sessions](docs/api.md#accounts-and-sessions).
+
+| Sign in | Create an account |
+| --- | --- |
+| ![Sign-in page and show-password control](docs/images/sign-in.webp) | ![Registration form with name, email and password](docs/images/sign-up.webp) |
+| **Request a reset** | **Set a new password** |
+| ![Password reset request form](docs/images/forgot-password.webp) | ![Set a new password form](docs/images/reset-password.webp) |
+
+![Account page with guest details, bookings and sign-out](docs/images/account.webp)
+
+### Browse and filter hotels
+
+Search by city or address, date range, party size, budget per night, amenities, or beach view. For example, [look for Panjim hotels with Wi-Fi under ₹10,000](http://127.0.0.1:5173/?location=Panjim&amenity=wifi&maxRate=10000). With both dates present, Stay checks inventory on every night. Without dates, it shows matching room types and prices. Each page shows up to nine hotels. The URL preserves filters and page number. See [Search and AI](docs/api.md#search-and-ai).
+
+![Search results with hotel cards and matching room types](docs/images/search.webp)
+
+### Ask AI
+
+Try “Find beach-view hotels in Panjim under ₹10,000 per night with Wi-Fi and parking.” Stay validates and rate-limits the request before Groq calls the `searchHotels` tool. The tool extracts filters. Stay parses dates from the original request, validates the result with Zod, and queries PostgreSQL through the same search service as the form. Requests for availability without dates produce a check-in and check-out prompt. Try ISO dates or a range such as `May 14 to May 16, 2030`.
+
+Set `GROQ_API_KEY` and both Upstash settings to enable AI search. `openai/gpt-oss-20b` is the default. Set `GROQ_MODEL=openai/gpt-oss-120b` to use the larger model. The screenshot uses a controlled tool response so the flow can be reproduced independently of provider quota. [Groq tool use](https://console.groq.com/docs/tool-use/overview) · [Groq rate limits](https://console.groq.com/docs/rate-limits)
+
+![AI search composer with an editable prompt and a follow-up date request](docs/images/ai-search.webp)
+
+### Hotel details and reviews
+
+Open a hotel to see its three photos, amenities, room types, prices, reviews, and an interactive Leaflet map using OpenStreetMap tiles. A signed-in guest can post one rating and written review per hotel on or after the checkout date in the hotel’s time zone. Cancelled stays do not qualify. The displayed count and average use verified guest reviews. The demo’s sample reviews are labeled. See [Public listings and reviews](docs/api.md#public-listings-and-reviews).
+
+![Hotel page with photo gallery and links to rooms, reviews and location](docs/images/hotel.webp)
+
+| Room options | Guest reviews |
+| --- | --- |
+| ![Room type cards with price, guest capacity and booking link](docs/images/hotel-rooms.webp) | ![Hotel reviews with verified total, sample labels and review sign-in link](docs/images/reviews.webp) |
+
+![Hotel location displayed on the interactive map](docs/images/hotel-map.webp)
+
+### Book and cancel a stay
+
+Choose **Reserve room** for one room type. Sign in, enter check-in and checkout dates and the party size, then confirm the total. One booking reserves one room from that room type. The checkout date is excluded from the nights charged. The confirmed rate is stored with the booking. Payment is arranged separately with the hotel.
+
+Open **Account → My bookings** to see the confirmation or cancel before the local check-in date begins. The cancelled booking stays in your history and the nights can be reserved again. See [Booking API](docs/api.md#bookings).
+
+| Checkout | Confirmation |
+| --- | --- |
+| ![Checkout form with dates, guest count and total](docs/images/checkout.webp) | ![Confirmed booking with dates and price breakdown](docs/images/booking-confirmation.webp) |
+| **My bookings** | **Cancellation** |
+| ![Guest booking history](docs/images/my-bookings.webp) | ![Cancelled booking and its retained record](docs/images/booking-cancelled.webp) |
+
+### Create and manage listings
+
+Verify the admin account first, then grant its role from a trusted terminal with database access. Set the three Cloudinary variables to enable uploads.
 
 ```bash
-npm run admin:grant -- you@example.com
+npm run admin:grant -- admin@example.com
 ```
 
-## Find a hotel
+Open **Account → Site Admin**. Create a draft, enter an address, drop a map pin or enter coordinates, and confirm its time zone. New drafts default to `Asia/Kolkata`. Add exactly three JPEG, PNG, or WebP images up to 5 MB each, and two to four room types, each with at least ten rooms. Draft photo previews require Site Admin access.
 
-Search from the homepage by location, dates, guests, nightly budget in INR, amenities, or beach view. Enter both dates to check the inventory for every night of your stay. Without dates, results show matching Room Types and rates. Filters and the page number are part of the URL, which you can share or reload. Each page shows up to nine hotels.
+After publication, use the listing editor to change room capacity and nightly rates. Capacity must still cover previously confirmed stays. The saved rate on existing bookings is preserved. Use **Archive listing** to remove it from public search and close new checkout while retaining existing booking history. Set a time zone for older published hotels that lack one before they can take bookings. See [Site Admin listings](docs/api.md#site-admin-listings).
 
-`GET /api/search` validates the query and calls the search service in `server/features/search/`. For example, `/api/search?location=Panjim&amenity=wifi&maxRate=10000&beachView=true` filters published hotels and returns only the matching Room Types.
+![Admin listings with statuses and new draft action](docs/images/admin-list.webp)
 
-### Try the local demo
+| Draft editor | Published listing management |
+| --- | --- |
+| ![Draft editor with hotel name, address, location and amenities](docs/images/admin-draft.webp) | ![Published room type editor with rates, inventory and archive action](docs/images/admin-published.webp) |
 
-After `npm run db:migrate`, run `npm run db:seed:demo` to add 24 fictional listings across Panjim, Kochi, Jaipur, and Puducherry. Each has three bundled sample photos, two or three Room Types, and two labeled sample reviews. The command accepts only the local `stay` development database. Run it again to add missing sample reviews to existing demo listings. Real listing uploads still use Cloudinary. The homepage and demo use sample hotel photography from [Unsplash](https://unsplash.com/license).
+### Email, rate limits and diagnostics
 
-### Guest reviews
+Leave `RESEND_API_KEY` and `EMAIL_FROM` unset in development to write emails to `.local-mail/`. To send real account and booking email, verify a Resend domain and configure the sender on that domain. A booking is saved before its confirmation or cancellation email is attempted. Failures are recorded as `booking.email.failed`. Delivery is attempted once per status change. [Resend verified domains](https://resend.com/docs/dashboard/domains/introduction)
 
-Guests can post one public review per hotel on or after the checkout date in the hotel’s time zone. A cancelled booking does not qualify. Only verified reviews contribute to a hotel's average rating and review count. The listing shows up to 12 recent reviews, with verified reviews shown before sample reviews.
+Upstash sets per-IP limits of 10 account attempts and 5 AI searches per minute. Better Auth has an in-memory limiter for local accounts when Redis is unavailable by configuration. Copy the HTTP `X-Request-Id` to find the request’s structured log. Set `SENTRY_DSN` for optional error reports. Logs and Sentry use the route template and safe failure categories and omit raw URLs, request bodies, cookies, credentials, and provider error text. [Sentry for Node.js](https://docs.sentry.io/platforms/javascript/guides/node/)
 
-### Enable AI search
+## Architecture
 
-Set `GROQ_API_KEY` and both Upstash Redis settings in `.env`. Stay uses Groq with `openai/gpt-oss-20b` by default. Set `GROQ_MODEL=openai/gpt-oss-120b` to choose the other model. Stay checks the Upstash rate limit before sending a request. The model receives the search text and filter schema, and Stay retrieves published listings and availability from PostgreSQL. Use a written range such as `May 14 to May 16, 2030`, ISO dates, or the date fields when Stay asks for them. [Groq tool use](https://console.groq.com/docs/tool-use/overview) · [Groq rate limits](https://console.groq.com/docs/rate-limits)
+![Dark sketch diagram showing the React client, Express layers, database and external providers](docs/diagrams/architecture.svg)
 
-Run `npm run eval:ai-search` to check the live tool on example prompts. Each sample uses one Groq request. The automated HTTP and browser tests use controlled model responses and require no Groq credentials.
+The browser and API share an origin in production. React Router loaders call Express. Controllers parse input, services apply rules, and repositories query PostgreSQL through Drizzle. Shared Zod schemas keep UI and server contracts aligned. Booking availability is derived from room capacity and overlapping confirmed bookings rather than a per-night count stored in Redis.
 
-## Publish a Hotel Listing
+### Booking concurrency
 
-Set `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in `.env` to enable photo uploads. Keep the API secret on the server. After signing in as a Site Admin, open **Account → Site Admin**, create a draft, and enter the hotel name and address. Add the city separately if useful, then select a point on the map or enter its coordinates. Add exactly three JPEG, PNG, or WebP photos up to 5 MB each, plus two to four Room Types with at least ten rooms per type. Draft photo previews require Site Admin access. Publish when the listing is ready, then open the homepage to see it as a Guest.
+![Dark sketch diagram showing sequential PostgreSQL row locks and the one success plus one conflict outcome](docs/diagrams/booking.svg)
 
-The map uses Leaflet and OpenStreetMap tiles for the demo. The Hotel Listing tests use PostgreSQL and controlled photo storage, so they do not use Cloudinary credentials or upload real images.
+The transaction uses `SELECT … FOR UPDATE` on the selected Room Type. After the previous holder commits, the next checkout reads the latest confirmed bookings and checks every night in `[checkIn, checkOut)`. Cancellations, inventory edits, and archiving use the same locks. A unique key on guest and checkout ID protects against duplicate submissions, including a simultaneous retry sent to another room type. See [inventory lock code](server/db/room-inventory.ts), [booking service](server/features/bookings/booking.service.ts), and [concurrent booking tests](server/bookings.test.ts).
 
-## Manage a published Hotel Listing
+### AI search flow
 
-Open a published hotel from **Account → Site Admin**. Save the nightly rate or room capacity for each Room Type. New bookings use the new rate, and confirmed bookings keep their original price. Stay rejects capacity below ten or below the number of rooms confirmed for any night.
+![Dark sketch diagram showing the five steps from prompt validation through Groq to database-backed search](docs/diagrams/ai-search.svg)
 
-Use **Archive listing** and confirm in the dialog to remove the hotel from public browse and stop new bookings. Guests can still see and cancel their existing bookings under the usual cancellation rules. Archived listings stay visible to Site Admins.
+The model produces a search plan. Stay checks the tool output, derives calendar dates locally, and asks for missing dates or runs the regular search. The AI endpoint does not write listings, accounts, or reservations. The live evaluation focuses on filter interpretation and date behavior; the HTTP and browser suites cover result retrieval and the product flow. See the [Groq adapter](server/integrations/groq-search.ts) and [evaluation cases](server/eval-ai-search.ts).
 
-## Reserve a room
+## File structure
 
-On a published Hotel Listing, choose **Reserve room** beside a Room Type. Sign in, choose check-in and check-out dates and a Party Size, and review the total before confirming. Reservations count nights through the day before check-out and follow the hotel time zone set in the listing editor. New drafts start with `Asia/Kolkata`. For hotels published before time zones were added, open the listing as a Site Admin and set its zone to enable bookings. The confirmation is available under **Account → My bookings**. Payment is arranged separately with the hotel.
+![Dark sketch diagram showing the client, server, shared contracts, tests and docs folders](docs/diagrams/folders.svg)
 
-To cancel, open the Booking from **My bookings** and choose **Cancel booking** before the hotel's local check-in date. The cancelled Booking stays in your history, and its nights become available again.
+```text
+Stay/
+├── client/
+│   ├── app/                     React Router, layout, header and footer
+│   ├── components/ui/           Shared input, button, card and pagination
+│   ├── features/
+│   │   ├── accounts/            Sign-in, registration, reset and profile
+│   │   ├── bookings/            Checkout, history and booking details
+│   │   └── listings/            Browse, AI, hotels, reviews and admin editor
+│   ├── lib/                     Browser HTTP and currency/date helpers
+│   └── public/images/stay/       Bundled hotel photography
+├── server/
+│   ├── app.ts                   API composition and error handling
+│   ├── index.ts                 Startup, providers and runtime configuration
+│   ├── features/                Accounts, bookings, listings and search
+│   ├── db/                      Drizzle schemas, database and inventory locks
+│   ├── http/                    Request validation and diagnostics
+│   ├── integrations/            Groq, Resend and Sentry adapters
+│   ├── migrations/              Versioned PostgreSQL SQL
+│   ├── *.test.ts                 HTTP and integration tests
+│   └── eval-ai-search.ts         Live Groq evaluation
+├── shared/                      Zod contracts and shared domain rules
+├── tests/browser/               Playwright user journeys
+├── docs/                        API reference, screenshots and diagrams
+├── .env.example                 Environment variable names and local examples
+└── AGENTS.md                    Contributor workflow
+```
 
-## Email delivery and error reporting
+## API endpoints
 
-Add a domain you control in Resend and publish its requested DNS records. After verification, put a sending API key in `RESEND_API_KEY` and set `EMAIL_FROM` to an address on that domain, such as `Stay <bookings@your-domain.example>`. Keep both values on the server. In local development, leaving both unset writes account and Booking emails to `.local-mail/`. [Resend verified domains](https://resend.com/docs/dashboard/domains/introduction)
+The tables in the [API reference](docs/api.md) document all 33 explicit endpoints, including HTTP methods, authentication, inputs, success bodies, and specific errors. The examples show path and query parameters, raw image uploads, redirects, and JSON request and response types.
 
-Stay attempts an email after a Booking is first confirmed or cancelled. A provider failure leaves the saved status visible in **My bookings**. Stay records `booking.email.failed` with the reason and request ID. Automated delivery retries are outside this workflow.
+| Group | Routes |
+| --- | --- |
+| [Accounts and sessions](docs/api.md#accounts-and-sessions) | `POST /api/auth/sign-up/email`, `POST /api/auth/sign-in/email`, `POST /api/auth/sign-out`, `POST /api/auth/send-verification-email`, `GET /api/auth/verify-email`, `POST /api/auth/request-password-reset`, `GET /api/auth/reset-password/:token`, `POST /api/auth/reset-password`, `GET /api/session`, `GET /api/admin/access` |
+| [Public listings and reviews](docs/api.md#public-listings-and-reviews) | `GET /api/listings`, `GET /api/listings/:id`, `GET /api/listings/:id/reviews`, `POST /api/listings/:id/reviews` |
+| [Site Admin listings](docs/api.md#site-admin-listings) | `GET /api/admin/listings`, `POST /api/admin/listings`, `GET /api/admin/listings/:id`, `PUT /api/admin/listings/:id`, `POST /api/admin/listings/:id/photos`, `GET /api/admin/listings/:id/photos/:photoId/preview`, `DELETE /api/admin/listings/:id/photos/:photoId`, `PATCH /api/admin/listings/:id/time-zone`, `PATCH /api/admin/listings/:id/room-types/:roomTypeId`, `POST /api/admin/listings/:id/publish`, `POST /api/admin/listings/:id/archive` |
+| [Bookings](docs/api.md#bookings) | `GET /api/bookings/checkout/:roomTypeId`, `POST /api/bookings`, `GET /api/bookings`, `GET /api/bookings/:id`, `POST /api/bookings/:id/cancel` |
+| [Search and AI](docs/api.md#search-and-ai) | `GET /api/search`, `GET /api/search/ai`, `POST /api/search/ai` |
 
-Copy `X-Request-Id` from the HTTP response to match it to a JSON log line. Request logs include the method, route template, response status when available, and duration in milliseconds. To report failures to Sentry, create a Node.js project and set its public HTTPS DSN in `SENTRY_DSN`. Sentry receives the request ID, route template, and failure category. Logs and Sentry reports omit raw URLs, request bodies, cookies, credentials, Guest details, and provider error text. [Sentry for Node.js](https://docs.sentry.io/platforms/javascript/guides/node/)
+## Checks
 
-## Project layout and checks
+| Command | What it verifies |
+| --- | --- |
+| `npm test` | HTTP and integration tests with `TEST_DATABASE_URL`, including competing checkout and admin edits, account sessions, reviews, and AI error handling. |
+| `npm run test:browser` | Builds the client and runs Playwright. Install Chromium with `npx playwright install chromium` or use installed Chrome via `STAY_BROWSER_CHANNEL=chrome`. |
+| `npm run typecheck` | Checks TypeScript across the browser, server, and tests. |
+| `npm run build` | Runs the type check and builds `client/dist/`. |
+| `npm run eval:ai-search` | Uses the configured `GROQ_MODEL` and makes one live Groq tool call for each of the four evaluation prompts. Requires `GROQ_API_KEY`. |
+| `npm run db:generate -- --name your_change` | Generates a migration from schema changes. Review it before applying `npm run db:migrate`. |
 
-- `client/app/` connects the React Router routes and app layout. Screens, data loading, and feature components live in `client/features/` under Accounts, Listings, and Bookings. Use `client/components/ui/` for shared UI and `client/lib/` for shared browser helpers such as requests and formatting.
-- `server/app.ts` connects the Express features in `server/features/`. Follow a request from `*.routes.ts` to its `*.controller.ts`, then to the service for business rules and the repository for database queries. Booking availability lives in the Bookings feature, and Accounts uses Better Auth for authentication rules.
-- `server/db/` has the PostgreSQL connection, Drizzle schemas, and shared Room Type locks for bookings and admin edits. SQL migrations are in `server/migrations/`, and the HTTP tests run against PostgreSQL.
-- `server/http/` assigns request IDs and records structured diagnostics. The Resend and Sentry adapters live in `server/integrations/`.
-- `shared/` has validation schemas and rules used by both the client and server.
-- `npm test` runs the `*.test.ts` files against `TEST_DATABASE_URL`. The tests apply migrations, create test accounts, and control email delivery.
-- `npm run test:browser` builds the client and runs the Playwright tests in `tests/browser/*.spec.ts` with the same test database. Install Chromium once with `npx playwright install chromium`, or set `STAY_BROWSER_CHANNEL=chrome` to use an installed Google Chrome.
-- `npm run typecheck` checks the client, server, and tests. `npm run build` also builds the client.
-- `npm run db:generate -- --name your_change` generates a migration after you edit the schema. Review it before running `npm run db:migrate`.
+## Production configuration
 
-## Run the production build
+Set `APP_ORIGIN` to the public HTTPS origin and configure the production database, auth secret, Resend, and Upstash variables from [`.env.example`](.env.example). Configure Cloudinary for listing uploads, Groq for AI search, and Sentry for diagnostics as needed. Express serves the client and API on the same origin. Set `TRUST_PROXY_HOPS` only behind a fixed trusted proxy path that replaces client-supplied forwarded headers.
 
-Set `APP_ORIGIN` to the public HTTPS origin and supply the production database, auth secret, Resend, and Upstash settings. Set `SENTRY_DSN` to enable server error reports. Apply migrations, build the client, and run `NODE_ENV=production npm start`. Express serves the built client and the API on the same origin. If a reverse proxy fronts Express, set `TRUST_PROXY_HOPS` only for a fixed trusted path and configure the proxy to replace client-supplied forwarded headers.
+```bash
+npm run db:migrate
+npm run build
+NODE_ENV=production npm start
+```
+
+## Bundled photography
+
+All nine images are available below. The homepage, authentication screens, and fictional listings use bundled hotel photography. [Unsplash license](https://unsplash.com/license)
+
+| | | |
+| --- | --- | --- |
+| ![Stay homepage hero photograph](client/public/images/stay/hero.webp) | ![Courtyard and pool at dusk](client/public/images/stay/courtyard.webp) | ![Palms beside a hotel pavilion](client/public/images/stay/palms.webp) |
+| ![Pool beside a hotel](client/public/images/stay/pool.webp) | ![Hotel retreat by a pool](client/public/images/stay/retreat.webp) | ![Hotel guest room](client/public/images/stay/room.webp) |
+| ![Hotel suite](client/public/images/stay/suite.webp) | ![Palm-lined terrace at sunset](client/public/images/stay/terrace.webp) | ![Waterfront hotel](client/public/images/stay/waterside.webp) |
+
+## Read the dark edition
+
+Open [`docs/index.html`](docs/index.html) in a browser from a checkout. It includes the walkthrough and full API reference on a black background. GitHub chooses the README background from your theme settings. [GitHub appearance settings](https://docs.github.com/en/get-started/accessibility/managing-your-theme-settings)
+
+To regenerate the offline page after editing Markdown, run the following from the repository root. This uses a separate Python environment for the documentation renderer.
+
+```bash
+python3 -m venv /tmp/stay-docs-venv
+/tmp/stay-docs-venv/bin/pip install 'mistune==3.1.4'
+/tmp/stay-docs-venv/bin/python docs/build-dark.py
+```

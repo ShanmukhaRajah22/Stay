@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1100 521" role="img" aria-labelledby="title description">
+<title id="title">Repository folder map</title><desc id="description">Follow a feature from its React screen to its API and shared contract.</desc>
+<defs><pattern id="dots" width="21" height="21" patternUnits="userSpaceOnUse"><circle cx="3" cy="3" r="1" fill="#777d88" opacity=".20"/></pattern></defs>
+<rect width="1100" height="521" rx="24" fill="#111316"/><rect width="1100" height="521" rx="24" fill="url(#dots)"/>
+<text x="35" y="49" font-family="Trebuchet MS, system-ui, sans-serif" fill="#f7f2e8" font-size="32" font-weight="700">Repository folder map</text>
+<text x="36" y="79" font-family="Trebuchet MS, system-ui, sans-serif" fill="#a4aeb9" font-size="16" font-weight="400">Follow a feature from its React screen to its API and shared contract.</text>
+<rect x="449" y="109" width="202" height="82" rx="13" fill="#1b2025"/>
+<path d="M462.0,107.9 Q550.0,107.1 638.6,106.9 Q649.4,110 652.6,121 Q649.9,150.0 649.5,181 Q650.8,193.2 640.1,191.0 Q550.0,192.1 460.0,189.9 Q449.8,190.7 448.7,180 Q450.0,150.0 450.5,120 Q450.9,107.5 461.5,110.7 Z" fill="none" stroke="#efc885" stroke-opacity="0.9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M460.9,107.8 Q550.0,106.8 641.7,109.6 Q652.2,110 648.9,121 Q649.9,150.0 652.7,181 Q649.6,188.9 641.1,192.7 Q550.0,191.5 459.8,191.1 Q447.5,189.0 448.6,180 Q451.1,150.0 449.2,120 Q450.8,109.5 460.4,108.1 Z" fill="none" stroke="#efc885" stroke-opacity="0.26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="550.0" y="140" font-family="ui-monospace, monospace" fill="#efc885" font-size="20" font-weight="700" text-anchor="middle">Stay/</text>
+<text x="550.0" y="165" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">Project root</text>
+<rect x="35" y="293" width="178" height="125" rx="13" fill="#1b2025"/>
+<path d="M46.6,293.3 Q124.0,294.4 203.8,294.4 Q212.0,294 212.5,305 Q213.4,355.5 214.2,408 Q211.9,419.7 201.9,417.9 Q124.0,419.8 44.5,416.2 Q35.7,416.0 36.4,407 Q33.4,355.5 35.3,304 Q36.8,291.0 46.7,293.0 Z" fill="none" stroke="#9cdec1" stroke-opacity="0.9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M46.9,294.7 Q124.0,291.7 200.6,293.9 Q210.9,294 214.6,305 Q214.9,355.5 211.3,408 Q213.4,416.0 203.4,416.3 Q124.0,418.2 45.1,419.6 Q36.0,417.2 35.0,407 Q36.0,355.5 35.3,304 Q34.4,295.1 48.8,293.0 Z" fill="none" stroke="#9cdec1" stroke-opacity="0.26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="124.0" y="324" font-family="ui-monospace, monospace" fill="#9cdec1" font-size="20" font-weight="700" text-anchor="middle">client/</text>
+<text x="124.0" y="349" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">app/ · features/</text>
+<text x="124.0" y="369" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">components/ui/</text>
+<text x="124.0" y="389" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">public/images/stay/</text>
+<path d="M124,238 Q126.0,258.0 124,288" fill="none" stroke="#a4aeb9" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M124,239 Q121.0,265.0 124,288" fill="none" stroke="#a4aeb9" stroke-opacity="0.27" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M129.4,277.3 L124,288 L118.1,276.4" fill="none" stroke="#a4aeb9" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="248" y="293" width="178" height="125" rx="13" fill="#1b2025"/>
+<path d="M259.4,294.9 Q337.0,294.5 414.0,294.6 Q425.1,294 426.2,305 Q425.4,355.5 425.2,408 Q427.2,419.7 416.7,415.9 Q337.0,418.8 257.6,419.9 Q246.0,419.1 245.9,407 Q247.2,355.5 249.9,304 Q248.7,295.1 262.2,291.4 Z" fill="none" stroke="#a7bef7" stroke-opacity="0.9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M261.4,292.7 Q337.0,292.1 414.8,291.5 Q426.8,294 424.2,305 Q427.4,355.5 423.8,408 Q427.1,417.0 416.6,415.9 Q337.0,418.8 258.6,418.4 Q249.0,417.2 248.2,407 Q248.0,355.5 247.6,304 Q248.2,293.5 261.0,292.4 Z" fill="none" stroke="#a7bef7" stroke-opacity="0.26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="337.0" y="324" font-family="ui-monospace, monospace" fill="#a7bef7" font-size="20" font-weight="700" text-anchor="middle">server/</text>
+<text x="337.0" y="349" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">features/ · db/</text>
+<text x="337.0" y="369" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">migrations/ · http/</text>
+<text x="337.0" y="389" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">integrations/</text>
+<path d="M337,238 Q339.0,258.0 337,288" fill="none" stroke="#a4aeb9" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M337,239 Q334.0,265.0 337,288" fill="none" stroke="#a4aeb9" stroke-opacity="0.27" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M342.4,277.3 L337,288 L331.1,276.4" fill="none" stroke="#a4aeb9" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="461" y="293" width="178" height="125" rx="13" fill="#1b2025"/>
+<path d="M472.6,291.0 Q550.0,292.9 629.2,294.7 Q640.4,294 639.2,305 Q638.1,355.5 639.2,408 Q637.3,418.0 629.2,417.0 Q550.0,418.1 472.6,418.4 Q461.6,418.5 461.9,407 Q462.6,355.5 461.6,304 Q462.5,293.6 472.7,293.6 Z" fill="none" stroke="#efc885" stroke-opacity="0.9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M474.7,291.3 Q550.0,291.6 626.2,291.4 Q638.3,294 639.0,305 Q640.4,355.5 637.2,408 Q637.2,416.2 626.3,416.6 Q550.0,419.7 472.6,416.5 Q461.2,418.6 462.8,407 Q460.0,355.5 462.0,304 Q459.9,293.7 470.9,292.5 Z" fill="none" stroke="#efc885" stroke-opacity="0.26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="550.0" y="324" font-family="ui-monospace, monospace" fill="#efc885" font-size="20" font-weight="700" text-anchor="middle">shared/</text>
+<text x="550.0" y="349" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">Zod contracts</text>
+<text x="550.0" y="369" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">dates and pricing</text>
+<text x="550.0" y="389" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">search filters</text>
+<path d="M550,238 Q552.0,258.0 550,288" fill="none" stroke="#a4aeb9" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M550,239 Q547.0,265.0 550,288" fill="none" stroke="#a4aeb9" stroke-opacity="0.27" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M555.4,277.3 L550,288 L544.1,276.4" fill="none" stroke="#a4aeb9" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="674" y="293" width="178" height="125" rx="13" fill="#1b2025"/>
+<path d="M685.8,291.0 Q763.0,291.7 841.9,292.5 Q853.0,294 854.2,305 Q851.2,355.5 850.7,408 Q853.8,416.4 839.2,415.9 Q763.0,415.9 683.4,418.2 Q674.4,418.2 672.2,407 Q672.7,355.5 674.5,304 Q672.2,293.2 686.3,292.1 Z" fill="none" stroke="#9cdec1" stroke-opacity="0.9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M686.3,292.9 Q763.0,292.6 842.3,291.7 Q852.5,294 852.5,305 Q852.3,355.5 850.2,408 Q850.7,416.8 838.9,416.2 Q763.0,418.9 685.6,417.3 Q674.0,419.3 675.4,407 Q671.9,355.5 676.1,304 Q674.6,293.8 683.9,292.0 Z" fill="none" stroke="#9cdec1" stroke-opacity="0.26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="763.0" y="324" font-family="ui-monospace, monospace" fill="#9cdec1" font-size="20" font-weight="700" text-anchor="middle">tests/</text>
+<text x="763.0" y="349" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">browser/</text>
+<text x="763.0" y="369" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">Playwright journeys</text>
+<text x="763.0" y="389" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">HTTP test site</text>
+<path d="M763,238 Q765.0,258.0 763,288" fill="none" stroke="#a4aeb9" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M763,239 Q760.0,265.0 763,288" fill="none" stroke="#a4aeb9" stroke-opacity="0.27" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M768.4,277.3 L763,288 L757.1,276.4" fill="none" stroke="#a4aeb9" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="887" y="293" width="178" height="125" rx="13" fill="#1b2025"/>
+<path d="M898.3,292.2 Q976.0,294.8 1055.9,292.5 Q1064.7,294 1066.8,305 Q1066.5,355.5 1065.0,408 Q1063.9,416.1 1055.1,419.4 Q976.0,420.0 899.7,418.4 Q889.0,419.0 887.2,407 Q887.3,355.5 885.5,304 Q887.9,293.4 897.6,294.6 Z" fill="none" stroke="#a7bef7" stroke-opacity="0.9" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M898.9,294.0 Q976.0,292.1 1052.1,294.8 Q1066.0,294 1066.9,305 Q1066.6,355.5 1064.5,408 Q1065.0,419.0 1055.0,417.7 Q976.0,420.0 897.0,419.4 Q886.3,419.7 888.0,407 Q888.0,355.5 886.8,304 Q886.6,293.8 897.0,291.6 Z" fill="none" stroke="#a7bef7" stroke-opacity="0.26" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="976.0" y="324" font-family="ui-monospace, monospace" fill="#a7bef7" font-size="20" font-weight="700" text-anchor="middle">docs/</text>
+<text x="976.0" y="349" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">API reference</text>
+<text x="976.0" y="369" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">screenshots</text>
+<text x="976.0" y="389" font-family="Trebuchet MS, system-ui, sans-serif" fill="#d0d5db" font-size="15" font-weight="400" text-anchor="middle">dark HTML guide</text>
+<path d="M976,238 Q978.0,258.0 976,288" fill="none" stroke="#a4aeb9" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M976,239 Q973.0,265.0 976,288" fill="none" stroke="#a4aeb9" stroke-opacity="0.27" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M981.4,277.3 L976,288 L970.1,276.4" fill="none" stroke="#a4aeb9" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M550 194 Q548 220 550 238 M125 238 Q542 240 976 238" fill="none" stroke="#a4aeb9" stroke-opacity="1" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="36" y="461" font-family="Trebuchet MS, system-ui, sans-serif" fill="#a4aeb9" font-size="16" font-weight="400">Start with client/features/&lt;feature&gt; for a screen or server/features/&lt;feature&gt; for its API.</text>
+<text x="36" y="487" font-family="Trebuchet MS, system-ui, sans-serif" fill="#a4aeb9" font-size="16" font-weight="400">HTTP and database integration tests also live beside the server code in server/*.test.ts.</text>
+</svg>
