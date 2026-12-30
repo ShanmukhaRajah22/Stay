@@ -33,6 +33,7 @@ export const bookingView = stayDates.safeExtend({
 export const bookingDetail = bookingView.safeExtend({ canCancel: z.boolean() });
 
 export type BookingInput = z.infer<typeof createBooking>;
+export type BookingView = z.infer<typeof bookingView>;
 
 export function stayPrice(checkIn: string, checkOut: string, nightlyRatePaise: number) {
   const nights = stayNights(checkIn, checkOut);

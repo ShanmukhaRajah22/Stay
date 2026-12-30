@@ -1,6 +1,10 @@
 import { z } from "zod";
 
 const databaseUrl = z.url().refine((value) => /^postgres(ql)?:\/\//.test(value), "Use a PostgreSQL URL.");
+const sentryDsn = z.url({ protocol: /^https$/ }).refine((value) => {
+  const url = URL.parse(value);
+  return url && url.username && !url.password && /\/\d+\/?$/.test(url.pathname) && !url.search && !url.hash;
+}, "Use the public HTTPS DSN from your Sentry project settings.");
 
 export function readDatabaseUrl() {
   return z.object({ DATABASE_URL: databaseUrl }).parse(process.env).DATABASE_URL;
@@ -20,6 +24,7 @@ export function readAppEnvironment() {
     TRUST_PROXY_HOPS: z.coerce.number().int().nonnegative().default(0),
     RESEND_API_KEY: z.string().min(1).optional(),
     EMAIL_FROM: z.string().min(1).optional(),
+    SENTRY_DSN: sentryDsn.optional(),
     UPSTASH_REDIS_REST_URL: z.url().optional(),
     UPSTASH_REDIS_REST_TOKEN: z.string().min(1).optional(),
     CLOUDINARY_CLOUD_NAME: z.string().min(1).optional(),

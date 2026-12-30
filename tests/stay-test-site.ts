@@ -7,6 +7,7 @@ import { promisify } from "node:util";
 import { migrate } from "drizzle-orm/node-postgres/migrator";
 import { createApp } from "../server/app.ts";
 import { connectDatabase } from "../server/db/database.ts";
+import type { ListingImages } from "../server/features/listings/listing-images.ts";
 import type { SaveListingDraft } from "../shared/listings.ts";
 
 export const testPhoto = Buffer.from(
@@ -15,7 +16,11 @@ export const testPhoto = Buffer.from(
 
 export const bookingTestClock = () => new Date("2030-01-06T11:30:00Z");
 
-export async function startStayTestSite(databaseUrl: string, options: { clientDirectory?: string; now?: () => Date } = {}) {
+type TestSiteOptions = Pick<Parameters<typeof createApp>[0], "clientDirectory" | "now" | "sendBookingEmail" | "diagnostics"> & {
+  listingImages?: Partial<ListingImages>;
+};
+
+export async function startStayTestSite(databaseUrl: string, options: TestSiteOptions = {}) {
   const { db, pool } = connectDatabase(databaseUrl);
   const server = createServer();
   const inbox = new Map<string, string>();
@@ -51,6 +56,7 @@ export async function startStayTestSite(databaseUrl: string, options: { clientDi
         },
         preview: ({ assetId }) => `https://api.cloudinary.com/v1_1/stay-demo/image/download?public_id=${assetId}`,
         remove: async () => {},
+        ...options.listingImages,
       },
     }));
   } catch (error) {

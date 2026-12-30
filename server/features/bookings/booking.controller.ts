@@ -1,16 +1,35 @@
 import type { ErrorRequestHandler, Request, RequestHandler, Response } from "express";
 import { createBooking } from "../../../shared/bookings.ts";
+import type { BookingView } from "../../../shared/bookings.ts";
 import { HttpError } from "../../http/http-error.ts";
+import type { RecordRequestFailure } from "../../http/request-diagnostics.ts";
 import { requireSameOrigin, uuidParam } from "../../http/request.ts";
+import { EmailDeliveryError } from "../../integrations/email.ts";
+import type { SendEmail } from "../../integrations/email.ts";
+import { bookingEmailMessage } from "./booking-email.ts";
 import type { createBookingService } from "./booking.service.ts";
 
-export type RequireAccount = (request: Request, response: Response) => Promise<{ id: string } | undefined>;
+export type RequireAccount = (request: Request, response: Response) => Promise<{ id: string; email: string } | undefined>;
 
 function bookingId(value: unknown) {
   return uuidParam(value, "Booking or Room Type not found.");
 }
 
-export function createBookingController(service: ReturnType<typeof createBookingService>, origin: string, requireAccount: RequireAccount) {
+export function createBookingController(
+  service: ReturnType<typeof createBookingService>,
+  { origin, requireAccount, sendEmail, recordFailure }: {
+    origin: string; requireAccount: RequireAccount; sendEmail?: SendEmail; recordFailure: RecordRequestFailure;
+  },
+) {
+  async function sendNotice(booking: BookingView, recipient: string, request: Request, response: Response) {
+    try {
+      await sendEmail?.(bookingEmailMessage(booking, recipient, origin));
+    } catch (error) {
+      const reason = error instanceof EmailDeliveryError ? error.reason : "delivery-error";
+      recordFailure(request, response, { event: "booking.email.failed", bookingStatus: booking.status, reason });
+    }
+  }
+
   const checkout: RequestHandler = async (request, response) => {
     if (!await requireAccount(request, response)) return;
     response.json(await service.checkoutRoom(bookingId(request.params.roomTypeId)));
@@ -24,6 +43,7 @@ export function createBookingController(service: ReturnType<typeof createBooking
     if (!input.success) throw new HttpError(422, input.error.issues[0].message);
 
     const result = await service.reserve(account.id, input.data);
+    if (result.created) await sendNotice(result.booking, account.email, request, response);
     response.status(result.created ? 201 : 200).json(result.booking);
   };
 
@@ -31,7 +51,9 @@ export function createBookingController(service: ReturnType<typeof createBooking
     const account = await requireAccount(request, response);
     if (!account) return;
     requireSameOrigin(request, origin);
-    response.json(await service.cancel(account.id, bookingId(request.params.id)));
+    const result = await service.cancel(account.id, bookingId(request.params.id));
+    if (result.changed) await sendNotice(result.booking, account.email, request, response);
+    response.json(result.booking);
   };
 
   const list: RequestHandler = async (request, response) => {

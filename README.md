@@ -16,7 +16,7 @@ npm run dev
 
 Open `http://127.0.0.1:5173`. The Vite client forwards `/api` requests to Express. Use the same browser origin as `APP_ORIGIN` so Better Auth can check requests and build working email links. Keep `.env` private.
 
-Sign up and open the verification link from the newest message in `.local-mail/`. Password reset works the same way. In local mode Better Auth also applies in-memory rate limits. To use Resend, configure `RESEND_API_KEY` and `EMAIL_FROM` with a verified sender domain. To use distributed rate limits, configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
+Sign up and open the verification link from the newest message in `.local-mail/`. Password reset works the same way. In local mode Better Auth also applies in-memory rate limits. To use distributed rate limits, configure `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
 
 After verifying an account, grant it Site Admin access from a trusted terminal with database access.
 
@@ -48,6 +48,14 @@ On a published Hotel Listing, choose **Reserve room** beside a Room Type. Sign i
 
 To cancel, open the Booking from **My bookings** and choose **Cancel booking** before the hotel's local check-in date. The cancelled Booking stays in your history, and its nights become available again.
 
+## Email delivery and error reporting
+
+In [Resend](https://resend.com/docs/dashboard/domains/introduction), add a domain you control and publish its requested DNS records. After verification, put a sending API key in `RESEND_API_KEY` and set `EMAIL_FROM` to an address on that domain, such as `Stay <bookings@your-domain.example>`. Keep both values on the server. In local development, leaving both unset writes account and Booking emails to `.local-mail/` instead.
+
+Stay attempts an email after a Booking is first confirmed or cancelled. A provider failure leaves the saved status visible in **My bookings**. Stay records `booking.email.failed` with the reason and request ID. Automated delivery retries are outside this workflow.
+
+Copy `X-Request-Id` from the HTTP response to match it to a JSON log line. Request logs include the method, route template, status, and duration in milliseconds. To report failures to Sentry, create a [Node.js project](https://docs.sentry.io/platforms/javascript/guides/node/) and set its public HTTPS DSN in `SENTRY_DSN`. Sentry receives the request ID, route template, and failure category. Logs and Sentry reports omit raw URLs, request bodies, cookies, credentials, Guest details, and provider error text.
+
 ## Project layout and checks
 
 - `client/app/` connects the React Router routes and app layout. Screens, data loading, and feature components live in `client/features/` under Accounts, Listings, and Bookings. Use `client/components/ui/` for shared UI and `client/lib/` for shared browser helpers such as requests and formatting.
@@ -61,4 +69,4 @@ To cancel, open the Booking from **My bookings** and choose **Cancel booking** b
 
 ## Run the production build
 
-Set `APP_ORIGIN` to the public HTTPS origin and supply the production database, auth secret, Resend, and Upstash settings. Apply migrations, build the client, and run `NODE_ENV=production npm start`. Express serves the built client and the API on the same origin. If a reverse proxy fronts Express, set `TRUST_PROXY_HOPS` only for a fixed trusted path and configure the proxy to replace client-supplied forwarded headers.
+Set `APP_ORIGIN` to the public HTTPS origin and supply the production database, auth secret, Resend, and Upstash settings. Set `SENTRY_DSN` to enable server error reports. Apply migrations, build the client, and run `NODE_ENV=production npm start`. Express serves the built client and the API on the same origin. If a reverse proxy fronts Express, set `TRUST_PROXY_HOPS` only for a fixed trusted path and configure the proxy to replace client-supplied forwarded headers.

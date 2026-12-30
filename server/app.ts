@@ -16,19 +16,26 @@ import { createBookingService } from "./features/bookings/booking.service.ts";
 import { createSearchController } from "./features/search/search.controller.ts";
 import { searchRoutes } from "./features/search/search.routes.ts";
 import { createSearchService } from "./features/search/search.service.ts";
+import { createRequestDiagnostics } from "./http/request-diagnostics.ts";
+import type { DiagnosticSinks } from "./http/request-diagnostics.ts";
+import type { SendEmail } from "./integrations/email.ts";
 
 type AppOptions = Parameters<typeof createAuth>[0] & {
   checkAuthLimit: CheckAuthLimit;
   trustProxyHops?: number;
   clientDirectory?: string;
   listingImages?: ListingImages;
+  sendBookingEmail?: SendEmail;
+  diagnostics?: DiagnosticSinks;
   now?: () => Date;
 };
 
 export function createApp(options: AppOptions) {
   const app = express();
+  const diagnostics = createRequestDiagnostics(options.diagnostics);
   app.disable("x-powered-by");
   app.set("trust proxy", options.trustProxyHops ?? false);
+  app.use(diagnostics.observe);
   app.use(helmet({
     strictTransportSecurity: options.origin.startsWith("https:") ? undefined : false,
     contentSecurityPolicy: { directives: { imgSrc: ["'self'", "data:", "https://res.cloudinary.com", "https://api.cloudinary.com", "https://tile.openstreetmap.org"] } },
@@ -43,7 +50,10 @@ export function createApp(options: AppOptions) {
   app.use("/api/listings", publicListingRoutes(listings));
   const now = options.now ?? (() => new Date());
   const bookingService = createBookingService(options.db, now);
-  app.use("/api/bookings", bookingRoutes(createBookingController(bookingService, options.origin, accounts.requireAccount)));
+  app.use("/api/bookings", bookingRoutes(createBookingController(bookingService, {
+    origin: options.origin, requireAccount: accounts.requireAccount,
+    sendEmail: options.sendBookingEmail, recordFailure: diagnostics.recordFailure,
+  })));
   app.use("/api/search", searchRoutes(createSearchController(createSearchService(options.db, now))));
 
   app.use("/api", (_request, response) => response.status(404).json({ message: "Page not found." }));
@@ -52,12 +62,12 @@ export function createApp(options: AppOptions) {
     app.use(express.static(options.clientDirectory));
     app.get("/{*path}", (_request, response) => response.sendFile(index));
   }
-  const handleError: ErrorRequestHandler = (_error, _request, response, next) => {
+  const handleError: ErrorRequestHandler = (_error, request, response, _next) => {
+    diagnostics.recordFailure(request, response, { event: "request.failed", status: 500 });
     if (response.headersSent) {
-      next();
+      response.destroy();
       return;
     }
-    console.error("An unexpected Stay request error occurred.");
     response.status(500).json({ message: "Something went wrong. Please try again shortly." });
   };
   app.use(handleError);

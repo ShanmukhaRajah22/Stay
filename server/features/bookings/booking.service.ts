@@ -1,5 +1,5 @@
 import { stayPrice } from "../../../shared/bookings.ts";
-import type { BookingInput } from "../../../shared/bookings.ts";
+import type { BookingInput, BookingView } from "../../../shared/bookings.ts";
 import { hotelCalendarDate, isCheckInPast } from "../../../shared/stay-dates.ts";
 import type { Database } from "../../db/database.ts";
 import { lockRoomType } from "../../db/room-inventory.ts";
@@ -11,7 +11,7 @@ import {
 import type { BookingReader, BookingRow } from "./booking.repository.ts";
 import { hasRoomForStay } from "./room-occupancy.ts";
 
-function bookingSummary(row: BookingRow) {
+function bookingSummary(row: BookingRow): BookingView {
   const { id, hotelName, roomTypeName, checkIn, checkOut, partySize, nightlyRatePaise } = row;
   const status = row.cancelledAt ? "cancelled" : "confirmed";
   return { id, hotelName, roomTypeName, checkIn, checkOut, partySize, nightlyRatePaise, ...stayPrice(checkIn, checkOut, nightlyRatePaise), status };
@@ -99,8 +99,9 @@ export function createBookingService(db: Database, now: () => Date) {
         if (!isBeforeCheckIn(row.checkIn, timeZone, cancelledAt)) {
           throw new HttpError(409, "You can only cancel before the hotel's check-in date.");
         }
-        if (row.cancelledAt) return bookingSummary(row);
-        return bookingSummary(await markBookingCancelled(tx, id, cancelledAt));
+        if (row.cancelledAt) return { booking: bookingSummary(row), changed: false };
+        const cancelled = await markBookingCancelled(tx, id, cancelledAt);
+        return { booking: bookingSummary(cancelled), changed: true };
       }, { isolationLevel: "read committed" });
     },
 
