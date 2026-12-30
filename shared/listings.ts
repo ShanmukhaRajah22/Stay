@@ -26,7 +26,7 @@ export const roomTypeFields = z.object({
   nightlyRatePaise: z.number().int().min(1).max(maxNightlyRatePaise),
   beachView: z.boolean(),
 }).strict();
-export const updatePublishedRoom = roomTypeFields.pick({ nightlyRatePaise: true }).extend({
+export const updatePublishedRoomType = roomTypeFields.pick({ nightlyRatePaise: true }).extend({
   capacity: roomTypeFields.shape.capacity.min(minRoomCapacity, `Offer at least ${minRoomCapacity} rooms for each Room Type.`),
 }).partial().refine((input) => input.capacity !== undefined || input.nightlyRatePaise !== undefined,
   "Change the Room Capacity or Nightly Rate.");
@@ -59,5 +59,5 @@ export type MapPin = z.infer<typeof mapPin>;
 export type ListingSummary = z.infer<typeof listingSummary>;
 export type ListingDetail = z.infer<typeof listingDetail>;
 export type RoomTypeFields = z.infer<typeof roomTypeFields>;
-export type PublishedRoomUpdate = z.infer<typeof updatePublishedRoom>;
+export type PublishedRoomTypeUpdate = z.infer<typeof updatePublishedRoomType>;
 export type SaveListingDraft = z.infer<typeof saveListingDraft>;

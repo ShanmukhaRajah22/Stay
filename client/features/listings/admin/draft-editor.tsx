@@ -6,6 +6,7 @@ import type { ListingDetail, MapPin } from "../../../../shared/listings.ts";
 import { defaultHotelTimeZone } from "../../../../shared/stay-dates.ts";
 import { Button, FormMessage, Input } from "../../../components/ui/index.ts";
 import { apiErrorMessage } from "../../../lib/api.ts";
+import { paiseToRupees, rupeesToPaise } from "../../../lib/stay-format.ts";
 import { publishDraft, removeDraftPhoto, saveDraftDetails, uploadDraftPhoto } from "../listing.data.ts";
 import { link, panel, secondaryButton } from "./editor-styles.ts";
 import { PhotoPanel } from "./photo-panel.tsx";
@@ -29,7 +30,7 @@ export function DraftEditor({ listing }: { listing: ListingDetail }) {
   const [selectedAmenities, setAmenities] = useState(listing.amenities);
   const [rooms, setRooms] = useState<RoomRow[]>(() => listing.roomTypes.map((room) => ({
     key: room.id, name: room.name, capacity: String(room.capacity), maxPartySize: String(room.maxPartySize),
-    nightlyRate: String(room.nightlyRatePaise / 100), beachView: room.beachView,
+    nightlyRate: String(paiseToRupees(room.nightlyRatePaise)), beachView: room.beachView,
   })));
   const [photos, setPhotos] = useState(listing.photos);
   const [busy, setBusy] = useState(false);
@@ -69,7 +70,7 @@ export function DraftEditor({ listing }: { listing: ListingDetail }) {
       name, city, address, timeZone, pin, amenities: selectedAmenities,
       roomTypes: rooms.map((room) => ({
         name: room.name, capacity: Number(room.capacity), maxPartySize: Number(room.maxPartySize),
-        nightlyRatePaise: Math.round(Number(room.nightlyRate) * 100), beachView: room.beachView,
+        nightlyRatePaise: rupeesToPaise(Number(room.nightlyRate)), beachView: room.beachView,
       })),
     });
     if (!input.success) {

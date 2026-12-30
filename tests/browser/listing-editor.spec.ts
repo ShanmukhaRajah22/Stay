@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { resolve } from "node:path";
 import { expect, test } from "@playwright/test";
+import { listingDetail } from "../../shared/listings.ts";
 import { startStayTestSite, testPhoto } from "../stay-test-site.ts";
 
 test("a Site Admin saves a draft, publishes it, updates a Room Type, and archives it", async ({ page }) => {
@@ -59,6 +60,29 @@ test("a Site Admin saves a draft, publishes it, updates a Room Type, and archive
     await page.reload();
     await expect(standard.getByLabel("Nightly rate (₹)")).toHaveValue("4200.5");
     await expect(standard.getByLabel("Rooms of this type")).toHaveValue("12");
+
+    const suite = page.getByRole("group", { name: "Suite", exact: true });
+    await suite.getByLabel("Nightly rate (₹)").fill("4500");
+    const hotelId = new URL(publicUrl).pathname.split("/").at(-1);
+    assert.ok(hotelId);
+    const publicListing = listingDetail.parse(await (await site.api(`/api/listings/${hotelId}`)).json());
+    const suiteType = publicListing.roomTypes.find((roomType) => roomType.name === "Suite");
+    assert.ok(suiteType);
+    const otherAdmin = await site.signIn(true);
+    const otherUpdate = await site.api(`/api/admin/listings/${hotelId}/room-types/${suiteType.id}`, "PATCH", otherAdmin, {
+      capacity: 14, nightlyRatePaise: 460000,
+    });
+    assert.equal(otherUpdate.status, 204);
+    await standard.getByLabel("Rooms of this type").fill("13");
+    await standard.getByRole("button", { name: "Save changes" }).click();
+    await expect(standard.getByRole("status")).toHaveText("Room Type updated.");
+    await expect(suite.getByLabel("Rooms of this type")).toHaveValue("14");
+    await expect(suite.getByLabel("Nightly rate (₹)")).toHaveValue("4500");
+    await suite.getByRole("button", { name: "Save changes" }).click();
+    await expect(suite.getByRole("status")).toHaveText("Room Type updated.");
+    await page.reload();
+    await expect(suite.getByLabel("Rooms of this type")).toHaveValue("14");
+    await expect(suite.getByLabel("Nightly rate (₹)")).toHaveValue("4500");
 
     const archiveTrigger = page.getByRole("button", { name: "Archive listing" });
     await archiveTrigger.click();

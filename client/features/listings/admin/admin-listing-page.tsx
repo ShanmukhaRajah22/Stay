@@ -4,7 +4,7 @@ import { loadAdminListing, manageListing } from "../listing.data.ts";
 import { ArchiveListingDialog } from "./archive-listing-dialog.tsx";
 import { DraftEditor } from "./draft-editor.tsx";
 import { link, panel } from "./editor-styles.ts";
-import { PublishedRoomEditor } from "./published-room-editor.tsx";
+import { PublishedRoomTypeEditor } from "./published-room-type-editor.tsx";
 
 export function AdminListing() {
   const listing = useLoaderData<typeof loadAdminListing>();
@@ -28,7 +28,7 @@ export function AdminListing() {
       </Form>}
       <div className="mt-6 grid gap-4">
         <h2 className="text-lg font-semibold">Room prices and capacity</h2>
-        {listing.roomTypes.map((room) => <PublishedRoomEditor key={room.id} room={room} />)}
+        {listing.roomTypes.map((roomType) => <PublishedRoomTypeEditor key={roomType.id} roomType={roomType} />)}
       </div>
       <div className="mt-6 border-t border-stone-200 pt-5"><ArchiveListingDialog /></div>
     </>}

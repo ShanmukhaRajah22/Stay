@@ -1,10 +1,11 @@
 import { redirect } from "react-router-dom";
 import type { ActionFunctionArgs, LoaderFunctionArgs } from "react-router-dom";
 import { z } from "zod";
-import { createListingDraft, listingDetail, listingPhotoView, listingSummary, updatePublishedRoom } from "../../../shared/listings.ts";
+import { createListingDraft, listingDetail, listingPhotoView, listingSummary, updatePublishedRoomType } from "../../../shared/listings.ts";
 import type { SaveListingDraft } from "../../../shared/listings.ts";
 import { hotelTimeZone } from "../../../shared/stay-dates.ts";
 import { apiErrorMessage, apiRequest, jsonRequest } from "../../lib/api.ts";
+import { rupeesToPaise } from "../../lib/stay-format.ts";
 
 const adminApi = "/api/admin/listings";
 
@@ -52,17 +53,17 @@ export async function manageListing({ params, request }: ActionFunctionArgs) {
         await apiRequest(`${path}/time-zone`, jsonRequest("PATCH", { timeZone: timeZone.data }));
         return redirect(`/admin/listings/${encodeURIComponent(id)}`);
       }
-      case "room": {
-        const roomId = z.uuid().safeParse(form.get("roomId"));
-        if (!roomId.success) return { error: "Room Type not found." };
+      case "room-type": {
+        const roomTypeId = z.uuid().safeParse(form.get("roomTypeId"));
+        if (!roomTypeId.success) return { error: "Room Type not found." };
         const capacity = form.get("capacity");
         const rate = form.get("nightlyRate");
-        const update = updatePublishedRoom.safeParse({
+        const update = updatePublishedRoomType.safeParse({
           capacity: capacity === null ? undefined : Number(capacity),
-          nightlyRatePaise: rate === null ? undefined : Math.round(Number(rate) * 100),
+          nightlyRatePaise: rate === null ? undefined : rupeesToPaise(Number(rate)),
         });
         if (!update.success) return { error: update.error.issues[0].message };
-        await apiRequest(`${path}/room-types/${roomId.data}`, jsonRequest("PATCH", update.data));
+        await apiRequest(`${path}/room-types/${roomTypeId.data}`, jsonRequest("PATCH", update.data));
         return { saved: true };
       }
       case "archive":

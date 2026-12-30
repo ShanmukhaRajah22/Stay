@@ -1,5 +1,5 @@
 import { maxRoomTypes, minRoomCapacity, minRoomTypes, photosPerListing } from "../../../shared/listings.ts";
-import type { PublishedRoomUpdate, SaveListingDraft } from "../../../shared/listings.ts";
+import type { PublishedRoomTypeUpdate, SaveListingDraft } from "../../../shared/listings.ts";
 import type { Database, DatabaseTransaction } from "../../db/database.ts";
 import { lockListingRoomTypes, lockRoomType } from "../../db/room-inventory.ts";
 import { HttpError } from "../../http/http-error.ts";
@@ -103,20 +103,20 @@ export function createListingService(db: Database, images?: ListingImages) {
       if (!saved) throw new HttpError(409, "This Hotel Listing does not need a time zone set here.");
     },
 
-    updatePublishedRoom(id: string, roomId: string, input: PublishedRoomUpdate) {
+    updatePublishedRoomType(listingId: string, roomTypeId: string, input: PublishedRoomTypeUpdate) {
       return db.transaction(async (tx) => {
-        const room = await lockRoomType(tx, roomId);
-        if (!room || room.listingId !== id.toLowerCase()) throw new HttpError(404, "Room Type not found on this Hotel Listing.");
+        const roomType = await lockRoomType(tx, roomTypeId);
+        if (!roomType || roomType.listingId !== listingId.toLowerCase()) throw new HttpError(404, "Room Type not found on this Hotel Listing.");
 
-        const listing = await findListing(tx, id, "site-admin");
+        const listing = await findListing(tx, listingId, "site-admin");
         if (listing?.status !== "published") throw new HttpError(409, "Only published Hotel Listings can use this Room Type editor.");
-        if (input.capacity !== undefined && input.capacity < room.capacity) {
-          const bookings = await findConfirmedRoomBookings(tx, roomId);
+        if (input.capacity !== undefined && input.capacity < roomType.capacity) {
+          const bookings = await findConfirmedRoomBookings(tx, roomTypeId);
           if (peakRoomOccupancy(bookings) > input.capacity) {
             throw new HttpError(409, "That capacity is too low for at least one night with confirmed Bookings.");
           }
         }
-        await updateRoomType(tx, roomId, input);
+        await updateRoomType(tx, roomTypeId, input);
       }, { isolationLevel: "read committed" });
     },
 

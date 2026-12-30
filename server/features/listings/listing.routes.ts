@@ -23,7 +23,7 @@ export function adminListingRoutes(controller: ListingController, origin: string
   router.get("/:id/photos/:photoId/preview", controller.previewPhoto);
   router.delete("/:id/photos/:photoId", controller.removePhoto);
   router.patch("/:id/time-zone", parseJson, controller.configureTimeZone);
-  router.patch("/:id/room-types/:roomId", parseJson, controller.updateRoom);
+  router.patch("/:id/room-types/:roomTypeId", parseJson, controller.updateRoomType);
   router.post("/:id/publish", controller.publish);
   router.post("/:id/archive", controller.archive);
   router.use(handleListingError);

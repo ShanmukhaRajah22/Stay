@@ -1,5 +1,5 @@
 import { and, asc, eq, isNull, sql } from "drizzle-orm";
-import type { PublishedRoomUpdate, SaveListingDraft } from "../../../shared/listings.ts";
+import type { PublishedRoomTypeUpdate, SaveListingDraft } from "../../../shared/listings.ts";
 import type { Database, DatabaseTransaction } from "../../db/database.ts";
 import { hotelListing, listingPhoto, roomType } from "../../db/listing-schema.ts";
 
@@ -59,7 +59,7 @@ export async function updateDraft(tx: DatabaseTransaction, id: string, input: Sa
   }
 }
 
-export async function updateRoomType(tx: DatabaseTransaction, id: string, input: PublishedRoomUpdate) {
+export async function updateRoomType(tx: DatabaseTransaction, id: string, input: PublishedRoomTypeUpdate) {
   await tx.update(roomType).set(input).where(eq(roomType.id, id));
 }
 
