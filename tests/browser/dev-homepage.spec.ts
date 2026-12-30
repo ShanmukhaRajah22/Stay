@@ -14,9 +14,10 @@ test("Vite loads the homepage JavaScript and forwards search requests to the API
       response.writeHead(200, { "Content-Type": "application/json" }).end(JSON.stringify({
         hotels: [], page: 1, totalPages: 1, total: 0, availabilityChecked: false,
       }));
-    } else {
+    } else if (request.url !== "/api/search/ai") {
       response.writeHead(404).end();
     }
+    // Leave optional AI status pending. The regular search should still render.
   });
   api.listen(0, "127.0.0.1");
 
@@ -47,6 +48,7 @@ test("Vite loads the homepage JavaScript and forwards search requests to the API
     if (previousPort === undefined) delete process.env.PORT;
     else process.env.PORT = previousPort;
     await vite?.close();
+    api.closeAllConnections();
     await new Promise<void>((done) => api.close(() => done()));
     await rm(cacheDir, { recursive: true, force: true });
   }

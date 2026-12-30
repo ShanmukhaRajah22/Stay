@@ -61,7 +61,7 @@ export function createApp(options: AppOptions) {
     sendEmail: options.sendBookingEmail, recordFailure: diagnostics.recordFailure,
   })));
   const search = createSearchService(options.db, now);
-  mountApi("/api/search", searchRoutes(createSearchController(search), createAiSearchController(search, options.origin, options.aiSearch)));
+  mountApi("/api/search", searchRoutes(createSearchController(search), createAiSearchController(search, options.origin, now, options.aiSearch)));
 
   mountApi("/api", (_request, response) => response.status(404).json({ message: "Page not found." }));
   if (options.clientDirectory) {

@@ -35,8 +35,8 @@ const samples: { name: string; prompt: string; check: (outcome: SearchEvaluation
     },
   },
   {
-    name: "Explicit dates and group size",
-    prompt: "Look for a stay in Jaipur for four guests from 2030-01-12 to 2030-01-15, with a pool.",
+    name: "Written dates and group size",
+    prompt: "Look for a stay in Jaipur for four guests from January 12 to January 15, 2030, with a pool.",
     check({ filters, needsDates }) {
       assert.equal(filters.location?.toLowerCase(), "jaipur");
       assert.equal(filters.partySize, 4);

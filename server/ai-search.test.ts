@@ -55,16 +55,34 @@ test("availability requests need real dates and invalid model output cannot trig
   const missing = await ask("Are any rooms available in Panjim?");
   assert.equal(missing.status, 200);
   assert.deepEqual(await missing.json(), { kind: "needs-dates", filters: { location: "Panjim", amenities: ["wifi"] } });
+  assert.equal((await (await ask("Is there a room left in Panjim?")).json()).kind, "needs-dates");
   const dated = await ask("Rooms in Panjim from 2030-01-12 to 2030-01-14");
   assert.equal(dated.status, 200);
   assert.equal((await dated.json()).results.availabilityChecked, true);
+  const writtenDates = await ask("Rooms in Panjim from May 14 to May 16, 2030");
+  assert.deepEqual((await writtenDates.json()).filters.dates, { checkIn: "2030-05-14", checkOut: "2030-05-16" });
   const browsing = await ask("Browse hotels in Panjim with Wi-Fi available for two people under ₹6,000 nightly");
   assert.equal((await browsing.json()).kind, "results");
+  plan = { availabilityRequested: false, filters: { location: "Panjim" } };
+  assert.equal((await (await ask("Find hotels in Panjim with 24-hour check-in")).json()).kind, "results");
 
   plan = { availabilityRequested: false, filters: { amenities: ["not-an-amenity"] } };
   const invalid = await ask("Find me a hotel");
   assert.equal(invalid.status, 503);
   assert.match((await invalid.json()).message, /hotel filters/);
+});
+
+test("personal contact details and reservation references do not reach Groq", async () => {
+  plan = { availabilityRequested: false, filters: { location: "Panjim" } };
+  const privateRequest = await site.api("/api/search/ai", "POST", undefined, {
+    prompt: "My name is Anita Rao. Look up my booking reference STAY-48271.",
+  });
+  assert.equal(privateRequest.status, 400);
+  const contact = await site.api("/api/search/ai", "POST", undefined, {
+    prompt: "Find a hotel in Panjim. +91 98765 43210 STAY-48271",
+  });
+  assert.equal(contact.status, 200);
+  assert.ok(!prompts.some((prompt) => /Anita Rao|98765|43210|STAY-48271/.test(prompt)));
 });
 
 test("the AI limit blocks provider calls and regular search remains available", async () => {

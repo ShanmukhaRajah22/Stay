@@ -36,7 +36,7 @@ After `npm run db:migrate`, run `npm run db:seed:demo` to add 24 fictional listi
 
 ### Enable AI search
 
-Set `GROQ_API_KEY` and both Upstash Redis settings in `.env`. Stay uses Groq with `openai/gpt-oss-20b` by default. Set `GROQ_MODEL=openai/gpt-oss-120b` to choose the other model. Stay checks the Upstash rate limit before sending a request. The model receives the search text and filter schema, and Stay retrieves published listings and availability from PostgreSQL. Type exact dates as `YYYY-MM-DD` or use the date fields when Stay asks for them. [Groq tool use](https://console.groq.com/docs/tool-use/overview) · [Groq rate limits](https://console.groq.com/docs/rate-limits)
+Set `GROQ_API_KEY` and both Upstash Redis settings in `.env`. Stay uses Groq with `openai/gpt-oss-20b` by default. Set `GROQ_MODEL=openai/gpt-oss-120b` to choose the other model. Stay checks the Upstash rate limit before sending a request. The model receives the search text and filter schema, and Stay retrieves published listings and availability from PostgreSQL. Use a written range such as `May 14 to May 16, 2030`, ISO dates, or the date fields when Stay asks for them. [Groq tool use](https://console.groq.com/docs/tool-use/overview) · [Groq rate limits](https://console.groq.com/docs/rate-limits)
 
 Run `npm run eval:ai-search` to check the live tool on example prompts. Each sample uses one Groq request. The automated HTTP and browser tests use controlled model responses and require no Groq credentials.
 

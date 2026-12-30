@@ -10,8 +10,9 @@ const destinations = [
 ];
 
 const url = new URL(readDatabaseUrl());
+const overridesTarget = ["host", "hostaddr", "database", "dbname"].some((option) => url.searchParams.has(option));
 if (process.env.NODE_ENV === "production" || !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)
-  || url.pathname !== "/stay") {
+  || url.pathname !== "/stay" || overridesTarget) {
   throw new Error("Demo listings can only be added to the local stay development database.");
 }
 

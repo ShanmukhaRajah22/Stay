@@ -9,7 +9,7 @@ import { StayHero } from "../components/stay-hero.tsx";
 import { loadHotelSearch } from "../search.data.ts";
 
 export function PublicListings() {
-  const { results, error, aiEnabled } = useLoaderData<typeof loadHotelSearch>();
+  const { results, error } = useLoaderData<typeof loadHotelSearch>();
   const [params] = useSearchParams();
   const navigation = useNavigation();
   const criteria = new URLSearchParams(params);
@@ -34,7 +34,7 @@ export function PublicListings() {
       <StayHero />
       <div id="hotel-filters" className="relative z-10 mx-auto -mt-5 grid max-w-[72rem] scroll-mt-6 gap-3 px-2 sm:-mt-9 sm:px-5 lg:px-0">
         <SearchForm key={criteria.toString()} criteria={criteria} error={error} />
-        <AiSearchPanel enabled={aiEnabled} />
+        <AiSearchPanel />
       </div>
       {results && <section id="stays" className="mt-11 grid scroll-mt-6 gap-4 sm:mt-14" aria-labelledby="search-results-heading" aria-busy={navigation.state === "loading"}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">

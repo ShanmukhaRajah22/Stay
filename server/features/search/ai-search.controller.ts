@@ -6,8 +6,8 @@ import { aiLimitReached, aiUnavailable, createAiSearchService } from "./ai-searc
 import type { AiSearchOptions } from "./ai-search.service.ts";
 import type { createSearchService } from "./search.service.ts";
 
-export function createAiSearchController(search: ReturnType<typeof createSearchService>, origin: string, options?: AiSearchOptions) {
-  const runSearch = options && createAiSearchService(search, options.analyze);
+export function createAiSearchController(search: ReturnType<typeof createSearchService>, origin: string, now: () => Date, options?: AiSearchOptions) {
+  const runSearch = options && createAiSearchService(search, options.analyze, now);
   const status: RequestHandler = (_request, response) => response.json({ enabled: Boolean(runSearch) });
 
   const ask: RequestHandler = async (request, response) => {
